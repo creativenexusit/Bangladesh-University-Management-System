@@ -1,0 +1,4 @@
+;/*FB_PKG_DELIM*/
+
+__d("CometRHCAdExpansionContext",["react"],(function(t,n,r,o,a,i,l){"use strict";var e,s=e||(e=o("react")),u=s.createContext({isExpanded:!1,onToggleExpansion:function(){}});l.default=u}),98);
+__d("VideoPlayerDebugInstreamAdsAPI",["cr:1484071"],(function(t,n,r,o,a,i,l){"use strict";var e;function s(){return null}function u(e){}function c(){return null}var d=(e=n("cr:1484071"))!=null?e:{useVideoPlayerDebugAPI:s,useVideoPlayerDebugAPIDefinition:u,useVideoPlayerDebugInfo:c};l.default=d}),98);

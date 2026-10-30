@@ -1,0 +1,19 @@
+creativenexusit_db_user
+
+nYXS28TfBcCJCdMn
+
+mongodb+srv://creativenexusit_db_user:nYXS28TfBcCJCdMn@cluster0.0hetbd3.mongodb.net/ 
+
+
+
+
+
+
+
+রোল (Role)	ইনপুট টাইপ	আইডি / ইমেইল	ডিফল্ট পাসওয়ার্ড	ড্যাশবোর্ড লিঙ্ক
+Central Admin	Email	admin@dailycampus.edu	password123	http://localhost:5173/admin
+Student	Student ID	0421-2101 / 20230104056	student123	http://localhost:5173/student/portal
+Teacher (CSE)	Official Email	যেকোনো CSE শিক্ষকের ইমেইল (যেমন: riaz.uddin@bu.edu.bd)	teacher123 (বা password123)	http://localhost:5173/teacher/dashboard
+Dept Head (CSE)	Official Email	sadiq.iqbal@bu.edu.bd	teacher123 (বা password123)	http://localhost:5173/deptment/cse
+
+* পাসওয়ার্ড পরিবর্তন: লগইন করার পর 'Faculty Profile' (http://localhost:5173/teacher/profile) পেজে গিয়ে 'Change Account Password' সেকশন থেকে যেকোনো সময় নতুন নিজস্ব পাসওয়ার্ড সেট করা যাবে।

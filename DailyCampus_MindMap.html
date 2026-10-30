@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DailyCampus - Interactive Mind Map with Draggable Nodes & Directed Arrows</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel-bg: rgba(13, 20, 36, 0.88);
+      --border-color: rgba(56, 189, 248, 0.2);
+      --primary: #38bdf8;
+      --primary-glow: rgba(56, 189, 248, 0.4);
+      --secondary: #818cf8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Ambient Background Grid */
+    .bg-grid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 60%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Top Control Bar */
+    header {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 28px;
+      background: rgba(10, 15, 28, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 0 16px var(--primary-glow);
+    }
+
+    .brand-title h1 {
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: none;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 16px var(--primary-glow);
+    }
+
+    /* Main Mindmap Canvas Workspace */
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      z-index: 5;
+    }
+
+    #canvas-container.panning {
+      cursor: grabbing;
+    }
+
+    #mindmap-world {
+      position: absolute;
+      width: 5000px;
+      height: 3000px;
+      transform-origin: 0 0;
+      top: 0;
+      left: 0;
+    }
+
+    /* SVG Connecting Lines */
+    #connections-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .connector-line {
+      fill: none;
+      stroke: rgba(56, 189, 248, 0.35);
+      stroke-width: 2.5;
+      stroke-dasharray: 6;
+      animation: dashFlow 25s linear infinite;
+      transition: stroke 0.3s ease, stroke-width 0.3s ease;
+    }
+
+    .connector-line.active {
+      stroke: #38bdf8;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+      stroke-dasharray: none;
+    }
+
+    .connector-line.cascade {
+      stroke: #f43f5e;
+      stroke-width: 3.5;
+      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.8));
+    }
+
+    /* Animated traveling pulse dot */
+    .flow-pulse {
+      fill: #ffffff;
+      filter: drop-shadow(0 0 5px #38bdf8);
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -1000;
+      }
+    }
+
+    /* Mind Map Interactive Nodes */
+    .node-wrap {
+      position: absolute;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      transition: none; /* No transition on wrap to allow ultra-smooth drag */
+    }
+
+    .node {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 20px;
+      width: 280px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      cursor: grab;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .node:active {
+      cursor: grabbing;
+    }
+
+    .node.dragging {
+      cursor: grabbing;
+      box-shadow: 0 20px 40px rgba(56, 189, 248, 0.4);
+      border-color: #38bdf8;
+      transform: scale(1.04);
+      z-index: 999;
+    }
+
+    .node:hover {
+      border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.25);
+    }
+
+    .node.active {
+      border-color: #38bdf8;
+      background: rgba(14, 30, 60, 0.95);
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.45);
+    }
+
+    .node.root {
+      border-color: #38bdf8;
+      border-width: 2px;
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.35), rgba(15, 23, 42, 0.92));
+    }
+
+    .node.trigger-node {
+      border-color: #f43f5e;
+      border-width: 2.5px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.25), rgba(15, 23, 42, 0.95));
+      box-shadow: 0 0 25px rgba(244, 63, 94, 0.4);
+      animation: pulse-border 2.5s infinite;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 15px rgba(244, 63, 94, 0.3); }
+      50% { box-shadow: 0 0 30px rgba(244, 63, 94, 0.7); }
+    }
+
+    .drag-handle {
+      position: absolute;
+      top: 6px;
+      right: 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      letter-spacing: 1px;
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .node-icon-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .node-icon {
+      font-size: 20px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .node-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .node-badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+
+    .node-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .node-expand-pill {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 600;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Right Details Side Drawer */
+    #detail-drawer {
+      position: absolute;
+      top: 80px;
+      right: 28px;
+      width: 380px;
+      max-height: calc(100vh - 120px);
+      background: rgba(10, 16, 32, 0.92);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      backdrop-filter: blur(24px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      padding: 24px;
+      z-index: 100;
+      transform: translateX(450px);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    #detail-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+    }
+
+    .drawer-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .drawer-badge {
+      align-self: flex-start;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+    }
+
+    .drawer-desc {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .code-box {
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #38bdf8;
+      line-height: 1.5;
+    }
+
+    .action-step-card {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    .action-step-card h5 {
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .action-step-card p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Bottom Control Bar / Step Indicator */
+    #bottom-bar {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 16, 32, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      padding: 10px 24px;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 50;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .step-pill {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-counter {
+      background: var(--primary);
+      color: #060913;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: 24px;
+      left: 28px;
+      z-index: 50;
+      background: rgba(10, 16, 32, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">DC</div>
+      <div class="brand-title">
+        <h1>DailyCampus Interactive System Mind Map</h1>
+        <p>ডাইরেকশনাল অ্যারো ও নোড ড্র্যাগিং সুবিধা সহ (Draggable Nodes & Directional Flow)</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" onclick="resetLayout()">⎌ Reset Layout</button>
+      <button class="btn" onclick="zoomIn()">🔍+ Zoom In</button>
+      <button class="btn" onclick="zoomOut()">🔍- Zoom Out</button>
+      <button class="btn btn-primary" onclick="expandAll()">🌐 Expand All Nodes</button>
+      <button class="btn" style="border-color: #f43f5e; color: #f43f5e;" onclick="triggerClassRoutine()">⚡ Trigger ClassRoutine</button>
+    </div>
+  </header>
+
+  <!-- Interactive Mindmap Workspace Canvas -->
+  <main id="canvas-container">
+    <div id="mindmap-world">
+      <!-- SVG Connectors & Directional Arrows -->
+      <svg id="connections-layer">
+        <defs>
+          <!-- Cyan Arrowhead for active connections -->
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+          </marker>
+          
+          <!-- Red Arrowhead for ClassRoutine cascade connections -->
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f43f5e" />
+          </marker>
+
+          <!-- Dim Arrowhead for inactive connections -->
+          <marker id="arrow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 2 L 8 5 L 0 8 z" fill="rgba(56, 189, 248, 0.4)" />
+          </marker>
+        </defs>
+      </svg>
+
+      <!-- Nodes Layer injected dynamically by JS -->
+      <div id="nodes-container"></div>
+    </div>
+  </main>
+
+  <div class="drag-hint">
+    💡 <b>টিপস:</b> যেকোনো নোড মাউস দিয়ে ধরে ইচ্ছেমতো ড্র্যাগ (Move) করতে পারবেন, সাথে সাথে লাইন ও অ্যারো ফলো করবে!
+  </div>
+
+  <!-- Detail Information Side Drawer -->
+  <aside id="detail-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title" id="drawerTitle">🏛️ Central Admin</div>
+      <button class="close-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-badge" id="drawerBadge">LEVEL 1 : ROOT FOUNDATION</div>
+    <p class="drawer-desc" id="drawerDesc">বিশ্ববিদ্যালয়ের সর্বোচ্চ অ্যাডমিন যিনি প্রাথমিক ডিপার্টমেন্ট ও অবকাঠামো সেটআপ করেন।</p>
+    
+    <div class="action-step-card">
+      <h5 id="drawerTriggerTitle">অটোমেশন সংযোগ</h5>
+      <p id="drawerTriggerDesc">ডিপার্টমেন্ট ও ক্লাসরুম তৈরি করার পর কো-অর্ডিনেটর তা দিয়ে রুটিন বানাতে পারেন।</p>
+    </div>
+
+    <div class="code-box" id="drawerCode">
+// Sample Data Schema
+{
+  role: "CENTRAL_ADMIN",
+  permissions: ["ALL_GLOBAL"]
+}
+    </div>
+
+    <button class="btn btn-primary" id="drawerNextBtn" style="width: 100%; justify-content: center;" onclick="nextStepFromDrawer()">পরবর্তী ধাপ উন্মোচন করুন →</button>
+  </aside>
+
+  <!-- Bottom Stage Indicator -->
+  <div id="bottom-bar">
+    <div class="step-pill">
+      <span>অ্যাক্টিভ স্টেজ:</span>
+      <span class="step-counter" id="stageCounter">১ / ৫</span>
+      <span id="stageName" style="color: #fff;">লেভেল ১: সেন্ট্রাল অবকাঠামো</span>
+    </div>
+    <div style="height: 16px; width: 1px; background: rgba(255,255,255,0.15);"></div>
+    <button class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;" onclick="nextGlobalStep()">পরবর্তী ধাপ খুলুন ➔</button>
+  </div>
+
+  <script>
+    // Initial Coordinates Definition for resetting layout
+    const initialCoordinates = {
+      central: { x: 350, y: 650 },
+      department: { x: 750, y: 520 },
+      room: { x: 750, y: 780 },
+      coordinator: { x: 1150, y: 520 },
+      batch: { x: 1550, y: 400 },
+      course: { x: 1550, y: 640 },
+      student: { x: 1550, y: 200 },
+      courseAssignment: { x: 1950, y: 520 },
+      courseRegistration: { x: 2350, y: 350 },
+      classRoutine: { x: 2350, y: 650 },
+      studentDash: { x: 2850, y: 420 },
+      teacherDash: { x: 2850, y: 620 },
+      emptyRoom: { x: 2850, y: 820 },
+      pushNotification: { x: 2850, y: 1020 },
+      attendanceSession: { x: 3350, y: 520 },
+      assessment: { x: 3350, y: 720 },
+      admitCard: { x: 3800, y: 620 }
+    };
+
+    // System Nodes Definition
+    const nodesData = [
+      {
+        id: "central",
+        label: "Central Admin",
+        icon: "🏛️",
+        badge: "Root Controller",
+        type: "root",
+        x: initialCoordinates.central.x,
+        y: initialCoordinates.central.y,
+        children: ["department", "room"],
+        stage: 1,
+        desc: "বিশ্ববিদ্যালয়ের সর্বোচ্চ প্রশাসক। ডিপার্টমেন্ট, ক্লাসরুম/ল্যাব সেটআপ এবং সেন্ট্রাল ক্যাম্পাস নিয়ন্ত্রণ করেন।",
+        schema: "User.create({ role: 'CENTRAL_ADMIN', name: 'Vice Chancellor Office' })"
+      },
+      {
+        id: "department",
+        label: "Department",
+        icon: "🏢",
+        badge: "Academic Dept",
+        x: initialCoordinates.department.x,
+        y: initialCoordinates.department.y,
+        children: ["coordinator"],
+        stage: 1,
+        desc: "ডিপার্টমেন্টের নাম, কোড (CSE, EEE) এবং সেমিস্টার কাঠামো (Bi-Semester / Tri-Semester) নির্ধারণ।",
+        schema: "Department: { shortCode: 'CSE', head: 'Dr. Hasan', semesterType: 'TRI_SEMESTER' }"
+      },
+      {
+        id: "room",
+        label: "Room & Lab",
+        icon: "🚪",
+        badge: "Infrastructure",
+        x: initialCoordinates.room.x,
+        y: initialCoordinates.room.y,
+        children: ["classRoutine"],
+        stage: 1,
+        desc: "ফ্লোর, রুম নম্বর (৪র্থ তলা, রুম ৪০২), সিট ক্যাপাসিটি এবং ল্যাব/থিওরি টাইপ তৈরি।",
+        schema: "Room: { roomNumber: '402', floor: '4th', capacity: 60, type: 'THEORY' }"
+      },
+      {
+        id: "coordinator",
+        label: "Dept Coordinator",
+        icon: "👨‍💼",
+        badge: "Academic Lead",
+        x: initialCoordinates.coordinator.x,
+        y: initialCoordinates.coordinator.y,
+        children: ["batch", "course"],
+        stage: 2,
+        desc: "ডিপার্টমেন্ট হেড ও কো-অর্ডিনেটর শিক্ষক, ব্যাচ, কোর্স এবং কোর্স অ্যাসাইনমেন্ট পরিচালনা করেন।",
+        schema: "User: { role: 'DEPT_ADMIN', departmentRole: 'COORDINATOR' }"
+      },
+      {
+        id: "batch",
+        label: "Batch & Sections",
+        icon: "👥",
+        badge: "Student Group",
+        x: initialCoordinates.batch.x,
+        y: initialCoordinates.batch.y,
+        children: ["courseAssignment", "student"],
+        stage: 2,
+        desc: "ব্যাচের নাম (২১তম ব্যাচ), সেকশন (Section A, B) এবং স্টুডেন্ট রোল রেঞ্জ বরাদ্দ।",
+        schema: "Batch: { batchName: '21st', sections: ['A', 'B'], currentSemester: 4 }"
+      },
+      {
+        id: "course",
+        label: "Course",
+        icon: "📚",
+        badge: "Syllabus",
+        x: initialCoordinates.course.x,
+        y: initialCoordinates.course.y,
+        children: ["courseAssignment"],
+        stage: 2,
+        desc: "কোর্সের নাম, কোড (CSE-2101), টাইটেল ও ক্রেডিট আওয়ার (3.00 Credits)।",
+        schema: "Course: { code: 'CSE-2101', title: 'Data Structures', credit: 3.0 }"
+      },
+      {
+        id: "student",
+        label: "Student Profile",
+        icon: "🎓",
+        badge: "End User",
+        x: initialCoordinates.student.x,
+        y: initialCoordinates.student.y,
+        children: ["courseRegistration"],
+        stage: 2,
+        desc: "শিক্ষার্থীরা রোল ও ফোন নম্বরের শেষ ৪ ডিজিট দিয়ে নিরাপদ First Login করে প্রোফাইল ও পাসওয়ার্ড সেট করে।",
+        schema: "StudentProfile: { studentId: '0421-2103', batch: '21st', section: 'A' }"
+      },
+      {
+        id: "courseAssignment",
+        label: "CourseAssignment",
+        icon: "🔗",
+        badge: "Academic Bridge",
+        x: initialCoordinates.courseAssignment.x,
+        y: initialCoordinates.courseAssignment.y,
+        children: ["courseRegistration", "classRoutine"],
+        stage: 2,
+        desc: "শিক্ষক + কোর্স + ব্যাচ + সেকশনের সেতুবন্ধন (যেমন: ড. রহিম ➔ CSE-2101 ➔ Batch 21, Section A)।",
+        schema: "CourseAssignment: { teacherId, courseId, batchId, section: 'A' }"
+      },
+      {
+        id: "courseRegistration",
+        label: "CourseRegistration",
+        icon: "📝",
+        badge: "Enrolled Roster",
+        x: initialCoordinates.courseRegistration.x,
+        y: initialCoordinates.courseRegistration.y,
+        children: ["attendanceSession"],
+        stage: 2,
+        desc: "ব্যাচের সকল শিক্ষার্থী স্বয়ংক্রিয়ভাবে এনরোল হয়; পাশাপাশি রিটেক/রিকোর্স শিক্ষার্থীদের ওয়ান-ক্লিক অ্যাড করা যায়।",
+        schema: "CourseRegistration: { courseAssignmentId, studentId, type: 'REGULAR' }"
+      },
+      {
+        id: "classRoutine",
+        label: "ClassRoutine Engine",
+        icon: "📅",
+        badge: "THE DOMINO TRIGGER",
+        type: "trigger-node",
+        x: initialCoordinates.classRoutine.x,
+        y: initialCoordinates.classRoutine.y,
+        children: ["studentDash", "teacherDash", "emptyRoom", "pushNotification"],
+        stage: 3,
+        desc: "⚡ দ্য কোর ট্রিগার: ইন-অ্যাপ স্প্রেডশিটে বা এক্সেলে ১-ক্লিক রুটিন এন্ট্রি দিলেই পুরো ক্যাম্পাসে অটোমেশন শুরু হয়ে যায়!",
+        schema: "ClassRoutine: { day: 'Sunday', slot: '10:00-11:30', room: '402', courseAssignmentId }"
+      },
+      {
+        id: "studentDash",
+        label: "Student Dashboard",
+        icon: "📱",
+        badge: "Auto Outcome 1",
+        x: initialCoordinates.studentDash.x,
+        y: initialCoordinates.studentDash.y,
+        children: [],
+        stage: 4,
+        desc: "শিক্ষার্থীকে সার্চ করতে হয় না! লগইন করলেই সরাসরি ভেসে ওঠে: 'আজকের ক্লাসের রুটিন ও কাউন্টডাউন' (Room 402, 10:00 AM)।",
+        schema: "AutoDisplay: { nextClass: 'CSE-2101', room: '402', countdown: '15 mins' }"
+      },
+      {
+        id: "teacherDash",
+        label: "Teacher Classroom",
+        icon: "👨‍🏫",
+        badge: "Auto Outcome 2",
+        x: initialCoordinates.teacherDash.x,
+        y: initialCoordinates.teacherDash.y,
+        children: ["attendanceSession", "assessment"],
+        stage: 4,
+        desc: "শিক্ষকের ড্যাশবোর্ডে আজকের ক্লাস রেডি; ক্লাসরুমে ১-ট্যাপ করলেই রেজিস্টার্ড ছাত্রদের হাজিরার শিট উপস্থিত হয়।",
+        schema: "TeacherSchedule: { todaySlot: '10:00 AM', status: 'READY_FOR_ATTENDANCE' }"
+      },
+      {
+        id: "emptyRoom",
+        label: "Find Empty Rooms",
+        icon: "🔍",
+        badge: "Auto Outcome 3",
+        x: initialCoordinates.emptyRoom.x,
+        y: initialCoordinates.emptyRoom.y,
+        children: [],
+        stage: 4,
+        desc: "রুম ৪০২ এই সময়ে অটোমেটিক 'OCCUPIED' হয়ে যায় এবং সিস্টেমে খালি থাকা রুমগুলো লাইভ আপডেট হয়।",
+        schema: "RoomMatrix: { room402: 'OCCUPIED', room405: 'FREE' }"
+      },
+      {
+        id: "pushNotification",
+        label: "Targeted Push Alert",
+        icon: "📲",
+        badge: "Auto Outcome 4",
+        x: initialCoordinates.pushNotification.x,
+        y: initialCoordinates.pushNotification.y,
+        children: [],
+        stage: 4,
+        desc: "শিক্ষক অনুপস্থিত হলে কো-অর্ডিনেটর প্রক্সি শিক্ষক দিলে শুধুমাত্র সংশ্লিষ্ট Batch 21, Sec A-এর ফোনে পুশ নোটিফিকেশন যায়।",
+        schema: "WebPush.send({ targetBatch: '21st', section: 'A', msg: 'Room changed to 405' })"
+      },
+      {
+        id: "attendanceSession",
+        label: "AttendanceSession",
+        icon: "⏱️",
+        badge: "Offline Engine",
+        x: initialCoordinates.attendanceSession.x,
+        y: initialCoordinates.attendanceSession.y,
+        children: ["admitCard"],
+        stage: 5,
+        desc: "অফলাইনে ক্লাসরুমে নেট ছাড়াও সেভ হবে (UUIDv4)। শুধু অনুপস্থিত আইডিগুলো সেভ হওয়ায় ডাটাবেজ সাইজ ৯০% কমে যায়।",
+        schema: "AttendanceSession: { sessionUUID: 'uuid-v4', absentStudentIds: ['0421-2103'] }"
+      },
+      {
+        id: "assessment",
+        label: "Continuous Marks",
+        icon: "📊",
+        badge: "UGC Grading",
+        x: initialCoordinates.assessment.x,
+        y: initialCoordinates.assessment.y,
+        children: ["admitCard"],
+        stage: 5,
+        desc: "CT-1, CT-2, কুইজ ও মিডটার্মের নম্বর এন্ট্রি দিলে ইউজিসি স্ট্যান্ডার্ডে অটোমেটিক CGPA গ্রেড তৈরি হয়।",
+        schema: "Assessment: { type: 'CT-1', totalMarks: 20, weightage: 10% }"
+      },
+      {
+        id: "admitCard",
+        label: "AdmitCard Generator",
+        icon: "🎟️",
+        badge: "80% Attendance Gate",
+        x: initialCoordinates.admitCard.x,
+        y: initialCoordinates.admitCard.y,
+        children: [],
+        stage: 5,
+        desc: "উপস্থিতি ৮০% এর বেশি হলে বারকোডসহ অ্যাডমিট কার্ড আনলক হয়; ৮০% এর কম হলে অটো-ব্লক (কো-অর্ডিনেটর ওভাররাইড অপশনসহ)।",
+        schema: "AdmitCard: { isEligible: true, attendancePercentage: 88.5, barcode: 'DC-8849' }"
+      }
+    ];
+
+    // State Variables
+    let visibleNodes = new Set(["central"]);
+    let activeNodeId = "central";
+    let scale = 0.85;
+    let panX = 100;
+    let panY = -150;
+    let currentGlobalStage = 1;
+
+    // Canvas Panning State
+    let isPanning = false;
+    let panStartX, panStartY;
+
+    // Node Dragging State
+    let draggedNode = null;
+    let dragStartX, dragStartY;
+    let hasMovedSignificantly = false;
+
+    const container = document.getElementById("canvas-container");
+    const world = document.getElementById("mindmap-world");
+    const nodesContainer = document.getElementById("nodes-container");
+    const connectionsLayer = document.getElementById("connections-layer");
+    const drawer = document.getElementById("detail-drawer");
+
+    function init() {
+      applyTransform();
+      render();
+      selectNode("central");
+
+      // Global Mouse Down on Container (for background panning)
+      container.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".node") || e.target.closest("#detail-drawer")) return;
+        isPanning = true;
+        container.classList.add("panning");
+        panStartX = e.clientX - panX;
+        panStartY = e.clientY - panY;
+      });
+
+      // Global Mouse Move (handles both Node Dragging and Canvas Panning)
+      window.addEventListener("mousemove", (e) => {
+        if (draggedNode) {
+          // Calculate new node coordinates in world scale
+          const dx = (e.clientX - dragStartX) / scale;
+          const dy = (e.clientY - dragStartY) / scale;
+
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+            hasMovedSignificantly = true;
+          }
+
+          draggedNode.x += dx;
+          draggedNode.y += dy;
+
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+
+          // Update position of the node's DOM element directly for 60fps smoothness
+          const wrap = document.getElementById(`node-wrap-${draggedNode.id}`);
+          if (wrap) {
+            wrap.style.left = `${draggedNode.x}px`;
+            wrap.style.top = `${draggedNode.y}px`;
+          }
+
+          // Redraw SVG connector lines with arrows immediately
+          updateConnections();
+          return;
+        }
+
+        if (isPanning) {
+          panX = e.clientX - panStartX;
+          panY = e.clientY - panStartY;
+          applyTransform();
+        }
+      });
+
+      // Global Mouse Up
+      window.addEventListener("mouseup", () => {
+        if (draggedNode) {
+          const el = document.getElementById(`node-el-${draggedNode.id}`);
+          if (el) el.classList.remove("dragging");
+
+          // If the user just clicked without dragging, perform the node selection & expansion
+          if (!hasMovedSignificantly) {
+            handleNodeClick(draggedNode.id);
+          }
+
+          draggedNode = null;
+        }
+
+        isPanning = false;
+        container.classList.remove("panning");
+      });
+
+      // Wheel Zoom
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+        scale = Math.min(Math.max(scale * zoomFactor, 0.35), 1.8);
+        applyTransform();
+      });
+    }
+
+    function applyTransform() {
+      world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    }
+
+    // Render All Elements
+    function render() {
+      renderNodes();
+      updateConnections();
+    }
+
+    // Render HTML Nodes
+    function renderNodes() {
+      nodesContainer.innerHTML = "";
+
+      nodesData.forEach(node => {
+        if (!visibleNodes.has(node.id)) return;
+
+        const wrap = document.createElement("div");
+        wrap.className = "node-wrap";
+        wrap.id = `node-wrap-${node.id}`;
+        wrap.style.left = `${node.x}px`;
+        wrap.style.top = `${node.y}px`;
+
+        const hasHiddenChildren = node.children.some(cid => !visibleNodes.has(cid));
+
+        let nodeClass = `node ${node.type || ""}`;
+        if (activeNodeId === node.id) nodeClass += " active";
+
+        wrap.innerHTML = `
+          <div class="${nodeClass}" id="node-el-${node.id}">
+            <div class="drag-handle">⠿ MOVE</div>
+            <div class="node-header">
+              <div class="node-icon-title">
+                <div class="node-icon">${node.icon}</div>
+                <div class="node-title">${node.label}</div>
+              </div>
+              <span class="node-badge">${node.badge}</span>
+            </div>
+            <div class="node-desc">${node.desc}</div>
+            <div class="node-expand-pill">
+              <span>${hasHiddenChildren ? `➔ পরবর্তী ${node.children.length}টি স্টেপ খুলুন` : '✓ স্টেপ উন্মুক্ত'}</span>
+              <span>${node.children.length > 0 ? (hasHiddenChildren ? '✚' : '✔') : '🏁'}</span>
+            </div>
+          </div>
+        `;
+
+        // Node Mouse Down for Dragging
+        const nodeEl = wrap.querySelector(".node");
+        nodeEl.addEventListener("mousedown", (e) => {
+          e.stopPropagation();
+          draggedNode = node;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          hasMovedSignificantly = false;
+          nodeEl.classList.add("dragging");
+        });
+
+        nodesContainer.appendChild(wrap);
+      });
+    }
+
+    // Update SVG Lines and Directional Arrowheads in Real-Time
+    function updateConnections() {
+      // Clear paths but preserve defs
+      const defs = connectionsLayer.querySelector("defs");
+      connectionsLayer.innerHTML = "";
+      if (defs) connectionsLayer.appendChild(defs);
+
+      const NODE_WIDTH = 280;
+      const NODE_HEIGHT = 100;
+
+      nodesData.forEach(source => {
+        if (!visibleNodes.has(source.id)) return;
+
+        source.children.forEach(targetId => {
+          const target = nodesData.find(n => n.id === targetId);
+          if (!target) return;
+
+          const isTargetVisible = visibleNodes.has(targetId);
+
+          // Calculate connection points dynamically (source right edge to target left edge)
+          let sx = source.x + (NODE_WIDTH / 2);
+          let sy = source.y;
+          let tx = target.x - (NODE_WIDTH / 2);
+          let ty = target.y;
+
+          // If target is to the left of source, connect from left to right
+          if (target.x < source.x) {
+            sx = source.x - (NODE_WIDTH / 2);
+            tx = target.x + (NODE_WIDTH / 2);
+          }
+
+          const dx = Math.abs(tx - sx) / 2;
+
+          // Smooth Bezier Curve Path
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          const d = `M ${sx} ${sy} C ${sx + (target.x >= source.x ? dx : -dx)} ${sy}, ${tx - (target.x >= source.x ? dx : -dx)} ${ty}, ${tx} ${ty}`;
+          path.setAttribute("d", d);
+
+          let lineClass = "connector-line";
+          let markerUrl = "url(#arrow-dim)";
+
+          if (isTargetVisible) {
+            lineClass += " active";
+            markerUrl = "url(#arrow-cyan)";
+          }
+
+          if (source.id === "classRoutine") {
+            lineClass += " cascade";
+            if (isTargetVisible) markerUrl = "url(#arrow-red)";
+          }
+
+          path.setAttribute("class", lineClass);
+          path.setAttribute("marker-end", markerUrl);
+
+          connectionsLayer.appendChild(path);
+        });
+      });
+    }
+
+    // Node Click Handler (expands children & opens drawer)
+    function handleNodeClick(nodeId) {
+      selectNode(nodeId);
+
+      // Expand Children
+      const node = nodesData.find(n => n.id === nodeId);
+      if (node && node.children.length > 0) {
+        node.children.forEach(cid => visibleNodes.add(cid));
+        render();
+      }
+    }
+
+    // Select and Open Drawer
+    function selectNode(nodeId) {
+      activeNodeId = nodeId;
+      const node = nodesData.find(n => n.id === nodeId);
+      if (!node) return;
+
+      document.getElementById("drawerTitle").innerHTML = `${node.icon} ${node.label}`;
+      document.getElementById("drawerBadge").textContent = `LEVEL ${node.stage} : ${node.badge.toUpperCase()}`;
+      document.getElementById("drawerDesc").textContent = node.desc;
+      document.getElementById("drawerCode").textContent = node.schema;
+
+      drawer.classList.add("open");
+
+      // Highlight active node in DOM
+      document.querySelectorAll(".node").forEach(el => el.classList.remove("active"));
+      const activeEl = document.getElementById(`node-el-${nodeId}`);
+      if (activeEl) activeEl.classList.add("active");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+    }
+
+    function nextStepFromDrawer() {
+      const node = nodesData.find(n => n.id === activeNodeId);
+      if (node && node.children.length > 0) {
+        node.children.forEach(cid => visibleNodes.add(cid));
+        render();
+        selectNode(node.children[0]);
+      } else {
+        nextGlobalStep();
+      }
+    }
+
+    function nextGlobalStep() {
+      currentGlobalStage++;
+      if (currentGlobalStage > 5) currentGlobalStage = 5;
+
+      nodesData.forEach(n => {
+        if (n.stage <= currentGlobalStage) {
+          visibleNodes.add(n.id);
+        }
+      });
+
+      const stageLabels = [
+        "",
+        "লেভেল ১: সেন্ট্রাল অবকাঠামো",
+        "লেভেল ২: ডিপার্টমেন্ট ও কোর্স",
+        "লেভেল ৩: ক্লাস রুটিন ইঞ্জিন",
+        "লেভেল ৪: স্টুডেন্ট, টিচার ও রুম অটোমেশন",
+        "লেভেল ৫: অফলাইন হাজিরা ও অ্যাডমিট কার্ড"
+      ];
+
+      document.getElementById("stageCounter").textContent = `${currentGlobalStage} / 5`;
+      document.getElementById("stageName").textContent = stageLabels[currentGlobalStage];
+
+      render();
+
+      const firstInStage = nodesData.find(n => n.stage === currentGlobalStage);
+      if (firstInStage) selectNode(firstInStage.id);
+    }
+
+    function triggerClassRoutine() {
+      ["central", "department", "room", "coordinator", "batch", "course", "student", "courseAssignment", "courseRegistration", "classRoutine", "studentDash", "teacherDash", "emptyRoom", "pushNotification"].forEach(id => visibleNodes.add(id));
+      render();
+      selectNode("classRoutine");
+    }
+
+    function expandAll() {
+      nodesData.forEach(n => visibleNodes.add(n.id));
+      currentGlobalStage = 5;
+      document.getElementById("stageCounter").textContent = `৫ / ৫`;
+      document.getElementById("stageName").textContent = "লেভেল ৫: পূর্ণাঙ্গ অটোমেশন চালু";
+      render();
+    }
+
+    // Reset Layout back to neatly aligned coordinates
+    function resetLayout() {
+      nodesData.forEach(node => {
+        if (initialCoordinates[node.id]) {
+          node.x = initialCoordinates[node.id].x;
+          node.y = initialCoordinates[node.id].y;
+        }
+      });
+      scale = 0.85;
+      panX = 100;
+      panY = -150;
+      applyTransform();
+      render();
+    }
+
+    function zoomIn() {
+      scale = Math.min(scale * 1.2, 1.8);
+      applyTransform();
+    }
+
+    function zoomOut() {
+      scale = Math.max(scale * 0.8, 0.35);
+      applyTransform();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

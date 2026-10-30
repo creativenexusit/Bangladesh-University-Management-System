@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DailyCampus - Project Architecture & System Overview Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0f1d;
+      --card-bg: rgba(18, 26, 47, 0.75);
+      --card-border: rgba(56, 189, 248, 0.2);
+      --primary: #38bdf8;
+      --primary-glow: rgba(56, 189, 248, 0.35);
+      --secondary: #818cf8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Background Ambient Gradients */
+    .ambient-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      background: 
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(129, 140, 248, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.8) 0%, #060913 100%);
+    }
+
+    /* Top Header Bar */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 48px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 15, 29, 0.6);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .logo-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .slide-badge {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid var(--card-border);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      letter-spacing: 0.5px;
+    }
+
+    /* Slide Deck Presentation Area */
+    .deck-container {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 48px;
+      z-index: 5;
+    }
+
+    .slide {
+      position: absolute;
+      width: 100%;
+      max-width: 1350px;
+      height: calc(100vh - 165px);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+      padding: 40px 50px;
+      display: none;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateY(20px) scale(0.98);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Slide Content Layouts */
+    .slide-header {
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 16px;
+    }
+
+    .slide-title-wrap h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    .slide-title-wrap p {
+      color: var(--text-muted);
+      font-size: 16px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      background: rgba(129, 140, 248, 0.15);
+      color: var(--secondary);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      flex: 1;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      flex: 1;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      flex: 1;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+
+    .icon-blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+    .icon-purple { background: rgba(129, 140, 248, 0.15); color: #818cf8; }
+    .icon-amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .icon-emerald { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .icon-rose { background: rgba(244, 63, 94, 0.15); color: #f43f5e; }
+
+    .card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .card-footer-badge {
+      margin-top: 14px;
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      width: fit-content;
+    }
+
+    /* Workflow Illustration Box */
+    .workflow-img-box {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .workflow-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Step Sequence List */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 16px 20px;
+      border-radius: 12px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      background: var(--primary);
+      color: #060913;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .step-content h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 4px;
+    }
+
+    .step-content p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Navigation Footer Controls */
+    footer {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 48px;
+      background: rgba(10, 15, 29, 0.7);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .dots-container {
+      display: flex;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      width: 32px;
+      border-radius: 10px;
+      background: var(--primary);
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 14px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: none;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Key visual table style */
+    .metric-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    .metric-table th, .metric-table td {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .metric-table th {
+      color: var(--primary);
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-bg"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">DC</div>
+      <div class="logo-text">DailyCampus Architecture Masterplan</div>
+    </div>
+    <div class="slide-badge" id="slideIndicator">PAGE 1 OF 5 : EXECUTIVE VISION</div>
+  </header>
+
+  <!-- Presentation Slides -->
+  <main class="deck-container">
+
+    <!-- ================= SLIDE 1 ================= -->
+    <section class="slide active" id="slide-1">
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <h2><span>🎓</span> ১. প্রজেক্ট পরিচিতি ও আর্কিটেকচারাল ভিশন</h2>
+          <p>DailyCampus - অফলাইন-ফার্স্ট, উচ্চ-পারফরম্যান্স ও আধুনিক ক্যাম্পাস ম্যানেজমেন্ট প্ল্যাটফর্ম</p>
+        </div>
+        <span class="tag">Executive Overview</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-icon icon-rose">⚡</div>
+          <h3>ক্যাম্পাসের বাস্তব সংকট ও আমাদের সমাধান</h3>
+          <ul class="step-list" style="margin-top: 10px;">
+            <li class="step-item" style="border-left-color: #f43f5e;">
+              <div class="step-content">
+                <h4>সংকট ১: ক্লাসরুমে নেটওয়ার্ক ড্রপ</h4>
+                <p>সমাধান: <strong>IndexedDB (Dexie) Offline-First</strong>—নেট ছাড়াও শতভাগ হাজিরা ও নম্বর এন্ট্রি চলবে, পরে অটো-সিঙ্ক হবে।</p>
+              </div>
+            </li>
+            <li class="step-item" style="border-left-color: #38bdf8;">
+              <div class="step-content">
+                <h4>সংকট ২: ডাটাবেজ স্ফীতি ও স্কেলিং ঝুঁকি</h4>
+                <p>সমাধান: <strong>Active Semester Engine + Absent-Only</strong>—হাজিরায় শুধু অনুপস্থিতদের আইডি সেভ করায় সাইজ ৯০% কমে যায়।</p>
+              </div>
+            </li>
+            <li class="step-item" style="border-left-color: #10b981;">
+              <div class="step-content">
+                <h4>সংকট ৩: জটিল রুটিন শিডিউলিং</h4>
+                <p>সমাধান: <strong>Interactive Web Spreadsheet</strong>—অ্যাপের ভেতরেই সরাসরি এক্সেলের মতো সেল এডিট করে ড্র্যাগ-অ্যান্ড-ড্রপ প্ল্যানিং।</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-blue">👥</div>
+          <h3>৪ স্তরের ভূমিকা ও এক্সেস কন্ট্রোল (RBAC)</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px;">
+            <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+              <h4 style="color: #38bdf8; font-size: 15px; margin-bottom: 4px;">১. Super Admin</h4>
+              <p style="font-size: 13px; color: #94a3b8;">সেন্ট্রাল অবকাঠামো, রুম, ডিপার্টমেন্ট, বাস শিডিউল ও সার্বিক নিয়ন্ত্রণ।</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+              <h4 style="color: #818cf8; font-size: 15px; margin-bottom: 4px;">২. Dept Coordinator</h4>
+              <p style="font-size: 13px; color: #94a3b8;">সেমিস্টার মোড ফিক্সড, স্প্রেডশিট রুটিন তৈরি, শিক্ষক ও স্টুডেন্ট কোর্স অ্যাসাইন।</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+              <h4 style="color: #f59e0b; font-size: 15px; margin-bottom: 4px;">৩. Teacher</h4>
+              <p style="font-size: 13px; color: #94a3b8;">দৈনিক রুটিন, অফলাইনে ১-ক্লিক হাজিরা ও কন্টিনিউয়াস মার্কস এন্ট্রি।</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+              <h4 style="color: #10b981; font-size: 15px; margin-bottom: 4px;">৪. Student</h4>
+              <p style="font-size: 13px; color: #94a3b8;">ব্যক্তিগত ক্লাস রুটিন, হাজিরা %, পুশ অ্যালার্ট ও ডিজিটাল অ্যাডমিট কার্ড।</p>
+            </div>
+          </div>
+          <div class="card-footer-badge" style="margin-top: 20px;">Tech Stack: MongoDB Atlas, Express.js, React + Vite, Node.js, Dexie.js (PWA)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 2 ================= -->
+    <section class="slide" id="slide-2">
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <h2><span>📊</span> ২. ইন-অ্যাপ স্প্রেডশিট রুটিন প্ল্যানার ও এক্সেল ইঞ্জিন</h2>
+          <p>সরাসরি ওয়েব পেজে ইন্টারঅ্যাক্টিভ গ্রিড প্ল্যানিং এবং এক্সটার্নাল এক্সেল স্ট্রিক্ট ভ্যালিডেশন</p>
+        </div>
+        <span class="tag">Routine & Academic Core</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-icon icon-emerald">📑</div>
+          <h3>ইন-অ্যাপ ওপেন স্প্রেডশিট পেজ</h3>
+          <p>কো-অর্ডিনেটরকে ফাইল এডিট করে আপলোড করার দরকার নেই। অ্যাপের ভেতরেই একটি লাইভ এক্সেল সদৃশ গ্রিড ওপেন হবে।</p>
+          <ul style="margin-top: 12px; font-size: 13.5px; color: #cbd5e1; list-style-position: inside; line-height: 1.8;">
+            <li>সরাসরি সেলে ক্লিক করে কোর্স/শিক্ষক এন্ট্রি</li>
+            <li>কনফ্লিক্ট ডিটেকশন (রুম ও শিক্ষক ওভারল্যাপ ব্লক)</li>
+            <li>"Update Routine" বাটনে চাপ দিলেই ডাটাবেজ লাইভ</li>
+          </ul>
+          <span class="card-footer-badge">Interactive Web Sheet</span>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-amber">🛡️</div>
+          <h3>Strict External Excel Validator</h3>
+          <p>যদি বাহিরের `classRoutine.xlsx` আপলোড করা হয়, তবে সিস্টেম অত্যন্ত কড়াকড়িভাবে ফরম্যাট ও নাম মেলাবে:</p>
+          <ul style="margin-top: 12px; font-size: 13.5px; color: #cbd5e1; list-style-position: inside; line-height: 1.8;">
+            <li>কলাম হেডার হুবহু মিলতে হবে (`Day`, `TimeSlot`, `Room`)</li>
+            <li>সেল প্যাটার্ন: `CourseCode (BatchSection) Teacher`</li>
+            <li>ভুল বানান বা ইনভ্যালিড রুম পেলে সরাসরি এরর লক</li>
+          </ul>
+          <span class="card-footer-badge">Zero Error Ingestion</span>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-purple">⚙️</div>
+          <h3>সেমিস্টার কাঠামো কনফিগারেশন</h3>
+          <p>কো-অর্ডিনেটর বিশ্ববিদ্যালয়ের অ্যাকাডেমিক ক্যালেন্ডার অনুযায়ী সেমিস্টার কাঠামো ফিক্স করবেন:</p>
+          <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; margin-top: 10px;">
+            <div style="font-weight: 700; color: #38bdf8; font-size: 14px;">1. Bi-Semester System</div>
+            <div style="font-size: 12.5px; color: #94a3b8;">বছরে ২টি সেমিস্টার (Spring & Fall) - মোট ৮ সেমিস্টার</div>
+          </div>
+          <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; margin-top: 8px;">
+            <div style="font-weight: 700; color: #818cf8; font-size: 14px;">2. Tri-Semester System</div>
+            <div style="font-size: 12.5px; color: #94a3b8;">বছরে ৩টি সেমিস্টার (Spring, Summer, Fall) - মোট ১২ সেমিস্টার</div>
+          </div>
+          <span class="card-footer-badge">Configurable Academic Cycle</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 3 ================= -->
+    <section class="slide" id="slide-3">
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <h2><span>📶</span> ৩. অফলাইন-ফার্স্ট হাজিরা ও কনফ্লিক্ট-ফ্রি সিঙ্ক</h2>
+          <p>ইন্টারনেট সংযোগ বিচ্ছিন্ন ক্লাসরুমেও ডেডিকেটেড লোকাল স্টোরেজ ও নিরাপদ ডাটাবেজ আর্কিটেকচার</p>
+        </div>
+        <span class="tag">Offline Engine & Storage</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-icon icon-blue">🔄</div>
+          <h3>কনফ্লিক্ট রেজোলিউশন ও রিট্রাই মেকানিজম</h3>
+          <div class="step-list" style="margin-top: 8px;">
+            <div class="step-item">
+              <div class="step-num">১</div>
+              <div class="step-content">
+                <h4>UUIDv4 Idempotent Key</h4>
+                <p>অফলাইনে প্রতি সেশনে ব্রাউজারে ইউনিক `sessionUUID` তৈরি হবে। নেট আসার পর একই ট্রানজেকশন একাধিকবার সাবমিট হলেও ডাটা ডুপ্লিকেট হবে না।</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">২</div>
+              <div class="step-content">
+                <h4>Sync Failure Queue & UI Banner</h4>
+                <p>নেট ফিরে আসার পর পুশ করার সময় কোনো এরর হলে ডাটা ড্রপ হবে না। স্ক্রিনে ফ্লোটিং অ্যালার্ট আসবে: <code>⚠️ 1 item failed to sync. Click to retry</code>।</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-emerald">💾</div>
+          <h3>Absent-Only কমপ্যাক্ট ডাটাবেজ মডেল</h3>
+          <p style="margin-bottom: 12px;">MongoDB Atlas Free Tier (512 MB)-এ আজীবন স্মুথলি পরিচালনার জন্য বৈপ্লবিক ডাটা অপ্টিমাইজেশন:</p>
+          
+          <table class="metric-table">
+            <thead>
+              <tr>
+                <th>দিক</th>
+                <th>গতানুগতিক মডেল</th>
+                <th>DailyCampus অপ্টিমাইজড</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>হাজিরা ডাটা</td>
+                <td>৪০ জনের 'PRESENT' রেকর্ড</td>
+                <td><strong>শুধু ২-৩ জন Absent আইডি</strong></td>
+              </tr>
+              <tr>
+                <td>ডাটা সাইজ</td>
+                <td>প্রতি সেশনে ~৫ KB</td>
+                <td><strong>প্রতি সেশনে মাত্র ~০.৪ KB</strong></td>
+              </tr>
+              <tr>
+                <td>মেমোরি ড্রপ</td>
+                <td>১ বছরেই 512 MB ফুল</td>
+                <td><strong>৯০% ডাটাবেজ স্পেস সেভ</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="card-footer-badge" style="margin-top: 16px;">Active Scope: পূর্ববর্তী সেমিস্টার অটো-সামারাইজ ও আর্কাইভ হবে</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 4 ================= -->
+    <section class="slide" id="slide-4">
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <h2><span>🔔</span> ৪. ব্যাচ-টার্গেটেড পুশ নোটিফিকেশন ও ক্যাম্পাস সার্ভিস</h2>
+          <p>নির্দিষ্ট ব্যাচে শিক্ষক বদলি, রুম পরিবর্তনের রিয়েলটাইম অ্যালার্ট ও স্মার্ট ফ্যাসিলিটিস</p>
+        </div>
+        <span class="tag">Smart Campus Operations</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-icon icon-rose">🎯</div>
+          <h3>ব্যাচ-টার্গেটেড পুশ অ্যালার্ট</h3>
+          <p>কোনো শিক্ষক ছুটিতে থাকলে বা আকস্মিক রুম পরিবর্তন হলে:</p>
+          <ul style="margin-top: 10px; font-size: 13.5px; color: #cbd5e1; list-style-position: inside; line-height: 1.8;">
+            <li>কো-অর্ডিনেটর প্রক্সি শিক্ষক বা নতুন রুম বরাদ্দ করবেন</li>
+            <li>সম্পূর্ণ ভার্সিটিতে নয়—<strong>শুধুমাত্র সংশ্লিষ্ট ব্যাচ ও সেকশনের</strong> ফোনে তাৎক্ষণিক Web Push নোটিফিকেশন যাবে</li>
+            <li>অ্যাপ বন্ধ থাকলেও ব্যাকগ্রাউন্ডে অ্যালার্ট বেজে উঠবে</li>
+          </ul>
+          <span class="card-footer-badge">Web Push API + Service Worker</span>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-blue">🏫</div>
+          <h3>ফাঁকা ক্লাসরুম ফাইন্ডার</h3>
+          <p>জরুরি এক্সট্রা ক্লাস, প্রেজেন্টেশন বা স্টাডি সেশনের জন্য রুম খোঁজার ঝামেলা শেষ:</p>
+          <ul style="margin-top: 10px; font-size: 13.5px; color: #cbd5e1; list-style-position: inside; line-height: 1.8;">
+            <li>১-ক্লিকে "Find Empty Rooms Now" ফিল্টার</li>
+            <li>রুটিন ইঞ্জিন বর্তমান সময়ে কোন কোন ল্যাব বা রুম খালি আছে তা ইনস্ট্যান্ট দেখাবে</li>
+            <li>ফ্লোর ও ক্যাপাসিটি অনুযায়ী ফিল্টারিং</li>
+          </ul>
+          <span class="card-footer-badge">Realtime Room Matrix</span>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-amber">🚌</div>
+          <h3>বাস শিডিউল ও ক্যাম্পাস লাইফ</h3>
+          <p>বিশ্ববিদ্যালয় জীবনের প্রয়োজনীয় তথ্য এক নজরে:</p>
+          <ul style="margin-top: 10px; font-size: 13.5px; color: #cbd5e1; list-style-position: inside; line-height: 1.8;">
+            <li>রুটভিত্তিক বাসের ছাড়ার সময় ও স্টপেজ</li>
+            <li>ড্রাইভারের নাম ও ইমার্জেন্সি কল বাটন</li>
+            <li>ক্লিন টেক্সট-বেসড নোটিশ বোর্ড (লো-ব্যান্ডউইথেও সুপারফাস্ট)</li>
+          </ul>
+          <span class="card-footer-badge">Campus Services Hub</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 5 ================= -->
+    <section class="slide" id="slide-5">
+      <div class="slide-header">
+        <div class="slide-title-wrap">
+          <h2><span>🎟️</span> ৫. ডিজিটাল অ্যাডমিট কার্ড ও সেমিস্টার মূল্যায়ন</h2>
+          <p>৮০% উপস্থিতি রুল, অটো অ্যাডমিট কার্ড জেনারেশন, ইউজিসি গ্রেডিং ও ফাইনাল আর্কাইভ</p>
+        </div>
+        <span class="tag">Evaluation & Examination</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-icon icon-emerald">🪪</div>
+          <h3>অটো অ্যাডমিট কার্ড জেনারেটর (৮০% উপস্থিতি রুল)</h3>
+          <div class="step-list" style="margin-top: 10px;">
+            <div class="step-item" style="border-left-color: #10b981;">
+              <div class="step-content">
+                <h4>উপস্থিতি ≥ ৮০% (স্বয়ংক্রিয়ভাবে অনুমোদিত)</h4>
+                <p>শিক্ষার্থী তার স্টুডেন্ট পোর্টালে সরাসরি ডিজিটাল অ্যাডমিট কার্ড দেখতে পাবে এবং ইউনিক বারকোড/কিউআর কোডসহ ১-ক্লিকে প্রিন্ট করতে পারবে।</p>
+              </div>
+            </div>
+            <div class="step-item" style="border-left-color: #ef4444;">
+              <div class="step-content">
+                <h4>উপস্থিতি < ৮০% (অটোমেটিক ব্লক)</h4>
+                <p>কার্ডটি স্বয়ংক্রিয়ভাবে ব্লক থাকবে। তবে কো-অর্ডিনেটরের স্পেশাল অ্যাপ্রুভাল ড্যাশবোর্ড থেকে যৌক্তিক কারণে (মেডিকেল/জরুরি) ওভাররাইড করার ব্যবস্থা থাকবে।</p>
+              </div>
+            </div>
+          </div>
+          <span class="card-footer-badge" style="margin-top: 14px;">Print-Ready Official PDF Generator</span>
+        </div>
+
+        <div class="card">
+          <div class="card-icon icon-purple">📈</div>
+          <h3>ইউজিসি গ্রেডিং ও সেমিস্টার আর্কাইভ ইঞ্জিন</h3>
+          <ul class="step-list" style="margin-top: 10px;">
+            <li class="step-item" style="border-left-color: #818cf8;">
+              <div class="step-content">
+                <h4>কন্টিনিউয়াস অ্যাসেসমেন্ট ও ইউজিসি গ্রেড</h4>
+                <p>CT, অ্যাসাইনমেন্ট, মিড ও ফাইনালের নম্বর স্বয়ংক্রিয়ভাবে ইউজিসি স্ট্যান্ডার্ডে লেটার গ্রেড (A+, A, A-) এবং ৪.০০ স্কেলে CGPA-তে কনভার্ট হবে।</p>
+              </div>
+            </li>
+            <li class="step-item" style="border-left-color: #38bdf8;">
+              <div class="step-content">
+                <h4>সেমিস্টার ক্লোজিং ও হিস্ট্রি আর্কাইভিং</h4>
+                <p>সেমিস্টার শেষে প্রতিদিনের হাজার হাজার ক্লাসের হাজিরা রোলআপ হয়ে একটি কমপ্যাক্ট সামারিতে সংরক্ষিত হবে এবং বিগত সেমিস্টার আর্কাইভে চলে যাবে।</p>
+              </div>
+            </li>
+          </ul>
+          <span class="card-footer-badge" style="margin-top: 14px;">Automated Grade & Archival Pipeline</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Presentation Footer Navigation -->
+  <footer>
+    <div class="dots-container" id="dotsContainer">
+      <div class="dot active" onclick="goToSlide(0)"></div>
+      <div class="dot" onclick="goToSlide(1)"></div>
+      <div class="dot" onclick="goToSlide(2)"></div>
+      <div class="dot" onclick="goToSlide(3)"></div>
+      <div class="dot" onclick="goToSlide(4)"></div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn" id="prevBtn" onclick="prevSlide()" disabled>← Previous</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextSlide()">Next Slide →</button>
+      <button class="btn" onclick="toggleFullScreen()" title="Full Screen">⛶ Fullscreen</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const dots = document.querySelectorAll('.dot');
+    const indicator = document.getElementById('slideIndicator');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const slideTitles = [
+      "PAGE 1 OF 5 : EXECUTIVE VISION & ARCHITECTURE",
+      "PAGE 2 OF 5 : IN-APP SPREADSHEET ROUTINE ENGINE",
+      "PAGE 3 OF 5 : OFFLINE-FIRST ATTENDANCE & SYNC",
+      "PAGE 4 OF 5 : BATCH-TARGETED PUSH & CAMPUS LIFE",
+      "PAGE 5 OF 5 : ADMIT CARD GENERATOR & EVALUATION"
+    ];
+
+    let currentSlide = 0;
+
+    function updateSlide() {
+      slides.forEach((slide, index) => {
+        slide.classList.toggle('active', index === currentSlide);
+      });
+      dots.forEach((dot, index) => {
+        dot.classList.toggle('active', index === currentSlide);
+      });
+      indicator.textContent = slideTitles[currentSlide];
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.innerHTML = currentSlide === slides.length - 1 ? 'Finish Presentation 🏁' : 'Next Slide →';
+    }
+
+    function nextSlide() {
+      if (currentSlide < slides.length - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    function goToSlide(index) {
+      currentSlide = index;
+      updateSlide();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => alert(err.message));
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Keyboard Navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Space') {
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        prevSlide();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullScreen();
+      }
+    });
+  </script>
+</body>
+</html>

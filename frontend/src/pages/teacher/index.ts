@@ -1,0 +1,11 @@
+export { TeacherLayout } from './TeacherLayout';
+export { TeacherDashboardPage } from './TeacherDashboardPage';
+export { TeacherRoutinePage } from './TeacherRoutinePage';
+export { TeacherAttendancePage } from './TeacherAttendancePage';
+export { TeacherCurriculumPage } from './TeacherCurriculumPage';
+export { TeacherProfilePage } from './TeacherProfilePage';
+export { TeacherCoursesPage } from './TeacherCoursesPage';
+export { TeacherCourseBatchPage } from './TeacherCourseBatchPage';
+export { TeacherExamRoutinePage } from './TeacherExamRoutinePage';
+export { TeacherFacultyPage } from './TeacherFacultyPage';
+export { TeacherAddStudentModal } from './components/TeacherAddStudentModal';

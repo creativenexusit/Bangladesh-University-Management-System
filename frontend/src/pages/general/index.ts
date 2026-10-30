@@ -1,0 +1,19 @@
+// General Campus & Public Views Export Index
+export { CampusDashboardView } from '../../components/campus/CampusDashboardView';
+export { CampusSubpageWrapper } from '../../components/campus/CampusSubpageWrapper';
+export { RoutinePageView } from '../../components/campus/views/RoutinePageView';
+export { BusSchedulePageView } from '../../components/campus/views/BusSchedulePageView';
+export { BusLiveMapPageView } from '../../components/campus/views/BusLiveMapPageView';
+export { CoursePageView } from '../../components/campus/views/CoursePageView';
+export { ActivitiesPageView } from '../../components/campus/views/ActivitiesPageView';
+export { CourseActivityDetailPageView } from '../../components/campus/views/CourseActivityDetailPageView';
+export { NoticePageView } from '../../components/campus/views/NoticePageView';
+export { PhoneDirectoryPageView } from '../../components/campus/views/PhoneDirectoryPageView';
+export { ProfilePageView } from '../../components/campus/views/ProfilePageView';
+export { SearchPageView } from '../../components/campus/views/SearchPageView';
+export { CampusLifePageView } from '../../components/campus/views/CampusLifePageView';
+export { OnlinePortalPageView } from '../../components/campus/views/OnlinePortalPageView';
+export { DepartmentDirectoryPageView } from '../../components/campus/views/DepartmentDirectoryPageView';
+export { DepartmentDetailPageView } from '../../components/campus/views/DepartmentDetailPageView';
+export { AdministrationPageView } from '../../components/campus/views/AdministrationPageView';
+export { FacilityComingSoonPageView } from '../../components/campus/views/FacilityComingSoonPageView';

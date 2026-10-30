@@ -1,0 +1,80 @@
+import { Router } from 'express';
+import { RoutineController } from '../../controllers/routine/routineController.js';
+import { EmptyRoomController } from '../../controllers/routine/emptyRoomController.js';
+import { CampusNoticeController } from '../../controllers/routine/campusNoticeController.js';
+import { ExamRoutineController } from '../../controllers/routine/examRoutineController.js';
+import { authenticate } from '../../middlewares/authMiddleware.js';
+import { requireRoles } from '../../middlewares/roleCheck.js';
+
+const router = Router();
+
+// ─── Class Routine (In-App Spreadsheet) ───────────────────────────────────────
+router.post(
+  '/slot',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  RoutineController.updateRoutineSlot
+);
+
+router.get('/spreadsheet/:departmentId', RoutineController.getDepartmentSpreadsheet);
+router.get('/student-schedule', authenticate, RoutineController.getStudentRoutine);
+router.get('/teacher-schedule/:teacherProfileId', authenticate, RoutineController.getTeacherSchedule);
+router.post('/upload-excel', authenticate, requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'), RoutineController.validateAndUploadExcel);
+
+// ─── Empty Classroom Matrix & Push ───────────────────────────────────────────
+router.get('/empty-rooms', EmptyRoomController.getEmptyRooms);
+router.post('/push/subscribe', EmptyRoomController.subscribePush);
+
+// ─── Campus Notices ────────────────────────────────────────────────────────────
+router.get('/notices', CampusNoticeController.getNotices);
+router.post('/notices', authenticate, requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'), CampusNoticeController.createNotice);
+
+// ─── Bus Schedules ─────────────────────────────────────────────────────────────
+router.get('/bus-schedules', CampusNoticeController.getBusSchedules);
+router.post('/bus-schedules', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.createBusSchedule);
+
+// ─── Exam Routine ──────────────────────────────────────────────────────────────
+// Admin CRUD
+router.post(
+  '/exam-slot',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  ExamRoutineController.upsertExamSlot
+);
+
+router.delete(
+  '/exam-slot/:examRoutineId',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  ExamRoutineController.deleteExamSlot
+);
+
+router.post(
+  '/exam-schedule/publish',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  ExamRoutineController.bulkPublish
+);
+
+// Department-wide exam view (admin / dept head)
+router.get(
+  '/exam-schedule/dept/:departmentId',
+  authenticate,
+  ExamRoutineController.getDepartmentExamSchedule
+);
+
+// Student-facing: only PUBLISHED exams for their batch+section
+router.get(
+  '/exam-schedule/student',
+  authenticate,
+  ExamRoutineController.getStudentExamSchedule
+);
+
+// Teacher invigilation duties
+router.get(
+  '/exam-schedule/teacher/:teacherProfileId',
+  authenticate,
+  ExamRoutineController.getTeacherExamSchedule
+);
+
+export default router;

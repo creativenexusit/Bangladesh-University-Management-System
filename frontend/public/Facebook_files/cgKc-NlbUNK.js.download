@@ -1,0 +1,4 @@
+;/*FB_PKG_DELIM*/
+
+__d("ProdashCometMonetizationChallengeDetailDialogQuery_facebookRelayOperation",[],(function(t,n,r,o,a,i){a.exports="26037341775915374"}),null);
+__d("isProdashAnalyticsFixathonEnabled",["gkx"],(function(t,n,r,o,a,i,l){"use strict";function e(){return r("gkx")("18110")?!0:r("gkx")("18037")}l.default=e}),98);

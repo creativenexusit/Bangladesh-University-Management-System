@@ -1,0 +1,11 @@
+export { StudentLayout } from './StudentLayout';
+export { StudentDashboardPage } from './StudentDashboardPage';
+export { StudentRoutinePage } from './StudentRoutinePage';
+export { StudentAttendancePage } from './StudentAttendancePage';
+export { StudentCurriculumPage } from './StudentCurriculumPage';
+export { StudentProfilePage } from './StudentProfilePage';
+export { PublicStudentProfilePage } from './PublicStudentProfilePage';
+export { StudentFacultyPage } from './StudentFacultyPage';
+export { StudentExamRoutinePage } from './StudentExamRoutinePage';
+export { StudentCoursesPage } from './StudentCoursesPage';
+export { StudentEnrolledCoursesCard } from './components/StudentEnrolledCoursesCard';
