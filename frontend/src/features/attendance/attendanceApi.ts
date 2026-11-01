@@ -45,9 +45,107 @@ export interface RecordMarksPayload {
   marks: Array<{ studentId: string; marksObtained: number; isAbsent?: boolean }>;
 }
 
+export interface CourseSheetPayload {
+  deptCode: string;
+  courseCode: string;
+  batch: string;
+  section: string;
+  courseAssignmentId?: string;
+  lectureDates: string[];
+  records: Record<string, any>;
+  maxMarksMap: Record<string, number>;
+}
+
+export interface CourseSheetResponse {
+  success: boolean;
+  sheet: {
+    _id?: string;
+    deptCode: string;
+    courseCode: string;
+    batch: string;
+    section: string;
+    courseAssignmentId?: string;
+    lectureDates: string[];
+    records: Record<string, any>;
+    maxMarksMap: Record<string, number>;
+  };
+}
+
+export interface StudentSheetResponse {
+  success: boolean;
+  found: boolean;
+  dates: string[];
+  studentRecord: any;
+  maxMarksMap: Record<string, number>;
+}
+
 // ─── API Slice ─────────────────────────────────────────────────────────────────
 export const attendanceApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
+    // Live Course Attendance & Assessment Sheet from MongoDB Atlas
+    getCourseAttendanceSheet: builder.query<
+      CourseSheetResponse,
+      { deptCode: string; courseCode: string; batch: string; section?: string; courseAssignmentId?: string }
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params.deptCode) qs.set('deptCode', params.deptCode);
+        if (params.courseCode) qs.set('courseCode', params.courseCode);
+        if (params.batch) qs.set('batch', params.batch);
+        if (params.section) qs.set('section', params.section);
+        if (params.courseAssignmentId) qs.set('courseAssignmentId', params.courseAssignmentId);
+        return `/attendance/course-sheet?${qs.toString()}`;
+      },
+      providesTags: ['Attendance'],
+    }),
+
+    saveCourseAttendanceSheet: builder.mutation<
+      { success: boolean; message: string; sheet: any },
+      CourseSheetPayload
+    >({
+      query: (body) => ({ url: '/attendance/course-sheet', method: 'POST', body }),
+      invalidatesTags: ['Attendance'],
+    }),
+
+        getStudentAllCourseSheets: builder.query<
+      { success: boolean; courseMap: Record<string, any> },
+      { studentRoll?: string; studentProfileId?: string; deptCode?: string }
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params.studentRoll) qs.set('studentRoll', params.studentRoll);
+        if (params.studentProfileId) qs.set('studentProfileId', params.studentProfileId);
+        if (params.deptCode) qs.set('deptCode', params.deptCode);
+        return `/attendance/student-all-courses?${qs.toString()}`;
+      },
+      providesTags: ['Attendance'],
+    }),
+
+    getStudentCourseAttendanceSheet: builder.query<
+      StudentSheetResponse,
+      {
+        deptCode: string;
+        courseCode: string;
+        batch: string;
+        section?: string;
+        studentRoll?: string;
+        studentProfileId?: string;
+      }
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params.deptCode) qs.set('deptCode', params.deptCode);
+        if (params.courseCode) qs.set('courseCode', params.courseCode);
+        if (params.batch) qs.set('batch', params.batch);
+        if (params.section) qs.set('section', params.section);
+        if (params.studentRoll) qs.set('studentRoll', params.studentRoll);
+        if (params.studentProfileId) qs.set('studentProfileId', params.studentProfileId);
+        return `/attendance/student-sheet?${qs.toString()}`;
+      },
+      providesTags: ['Attendance'],
+    }),
+
+
     // Sync an attendance session (offline-first idempotency key)
     syncAttendanceSession: builder.mutation<
       { session: AttendanceSession },
@@ -117,6 +215,11 @@ export const attendanceApi = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetCourseAttendanceSheetQuery,
+  useSaveCourseAttendanceSheetMutation,
+  useGetStudentCourseAttendanceSheetQuery,
+  useGetStudentAllCourseSheetsQuery,
+
   useSyncAttendanceSessionMutation,
   useGetStudentAttendanceQuery,
   useGetCourseSessionsQuery,

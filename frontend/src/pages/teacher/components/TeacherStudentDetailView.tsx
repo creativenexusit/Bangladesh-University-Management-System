@@ -67,6 +67,27 @@ export const getStudentAssessmentMark = (
     if (typeof assignmentMarks['class_performance2'] === 'number') return assignmentMarks['class_performance2'];
     if (typeof assignmentMarks['class_assignment2'] === 'number') return assignmentMarks['class_assignment2'];
   }
+  if (asgId === 'mid_exam' || asgId === 'mid') {
+    if (typeof assignmentMarks['mid_exam'] === 'number') return assignmentMarks['mid_exam'];
+    if (typeof assignmentMarks['mid-exam'] === 'number') return assignmentMarks['mid-exam'];
+    if (typeof assignmentMarks['mid'] === 'number') return assignmentMarks['mid'];
+    if (typeof assignmentMarks['midterm'] === 'number') return assignmentMarks['midterm'];
+  }
+  if (asgId === 'final_exam' || asgId === 'final') {
+    if (typeof assignmentMarks['final_exam'] === 'number') return assignmentMarks['final_exam'];
+    if (typeof assignmentMarks['final-exam'] === 'number') return assignmentMarks['final-exam'];
+    if (typeof assignmentMarks['final'] === 'number') return assignmentMarks['final'];
+  }
+  if (asgId === 'assignment1' && typeof assignmentMarks['asg1'] === 'number') return assignmentMarks['asg1'];
+  if (asgId === 'assignment2' && typeof assignmentMarks['asg2'] === 'number') return assignmentMarks['asg2'];
+
+  const cleanAsgId = asgId.toLowerCase().replace(/[_-]/g, '');
+  for (const k of Object.keys(assignmentMarks)) {
+    if (k.toLowerCase().replace(/[_-]/g, '') === cleanAsgId && typeof assignmentMarks[k] === 'number') {
+      return assignmentMarks[k];
+    }
+  }
+
   return undefined;
 };
 

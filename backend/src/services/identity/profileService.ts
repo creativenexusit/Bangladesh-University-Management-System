@@ -639,6 +639,12 @@ export class ProfileService {
     if (data.currentSection || data.section) {
       profile.currentSection = (data.currentSection || data.section).trim().toUpperCase();
     }
+    if (data.currentSemester !== undefined || data.semester !== undefined) {
+      const parsedSem = Number(data.currentSemester || data.semester);
+      if (!isNaN(parsedSem) && parsedSem >= 1) {
+        profile.currentSemester = Math.min(12, Math.max(1, parsedSem));
+      }
+    }
     if (data.bloodGroup !== undefined) {
       profile.bloodGroup = data.bloodGroup.trim().toUpperCase();
     }

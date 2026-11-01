@@ -37,6 +37,7 @@ interface TeacherBatchAttendancePageProps {
   maxMarksMap?: Record<string, number>;
   onUpdateAttendance: (studentId: string, dateStr: string, status: 'Present' | 'Late' | 'Absent') => void;
   onUpdateAssessmentMarks: (studentId: string, asgId: string, markValue: number, maxMarks: number) => void;
+  onUpdateMaxMarks?: (asgId: string, newMax: number) => void;
   onAddLectureDate: (dateStr: string) => void;
   onDeleteLectureDate: (dateStr: string) => void;
   onClearLectureDate: (dateStr: string) => void;
@@ -55,6 +56,7 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
   maxMarksMap = {},
   onUpdateAttendance,
   onUpdateAssessmentMarks,
+  onUpdateMaxMarks,
   onAddLectureDate,
   onDeleteLectureDate,
   onClearLectureDate,
@@ -78,17 +80,31 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
     return COURSE_TERM_ASSESSMENTS.filter(a => a.term === 'final');
   }, []);
 
-  // Consolidate ONLY actual lecture dates (strictly from classDates - NO fake static past dates)
+  // Consolidate all attendance dates across classDates and student records (dynamically adds column for every date attendance is taken)
   const allDates = useMemo(() => {
-    const list = classDates && classDates.length > 0 ? classDates : [TODAY_STR];
-    const set = new Set<string>(list);
+    const set = new Set<string>();
+    if (Array.isArray(classDates)) {
+      classDates.forEach(d => {
+        if (typeof d === 'string' && d.trim()) set.add(d.trim());
+      });
+    }
+    students.forEach(s => {
+      if (s.attendanceByDate && typeof s.attendanceByDate === 'object') {
+        Object.keys(s.attendanceByDate).forEach(d => {
+          if (typeof d === 'string' && d.trim()) set.add(d.trim());
+        });
+      }
+    });
+
+    if (set.size === 0) set.add(TODAY_STR);
+
     const arr = Array.from(set);
     if (sortOrder === 'asc') {
-      return arr.sort((a, b) => a.localeCompare(b)); // oldest first (L1 -> Today)
+      return arr.sort((a, b) => a.localeCompare(b));
     } else {
-      return arr.sort((a, b) => b.localeCompare(a)); // newest first
+      return arr.sort((a, b) => b.localeCompare(a));
     }
-  }, [classDates, sortOrder]);
+  }, [classDates, students, sortOrder]);
 
   // Calculate individual metrics using standard default rule:
   // Today's date defaults to Present, past dates default to Absent
@@ -775,7 +791,24 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                             className="py-2 px-2 text-center min-w-[80px] bg-indigo-50/70 text-indigo-900 border-r border-slate-300 font-mono"
                           >
                             <div className="font-bold text-xs">{asg.name}</div>
-                            <span className="text-[10px] text-indigo-600 font-normal">Max: {max}</span>
+                            <div className="flex items-center justify-center gap-1 mt-0.5">
+                              <span className="text-[10px] text-indigo-600 font-normal">Max:</span>
+                              <input
+                                type="number"
+                                min="1"
+                                max="500"
+                                className="w-10 text-[10px] text-center font-bold bg-white text-indigo-950 border border-indigo-300 rounded px-0.5 py-0 shadow-2xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                value={max}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10);
+                                  if (!isNaN(val) && val > 0 && onUpdateMaxMarks) {
+                                    onUpdateMaxMarks(asg.id, val);
+                                  }
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                title="Click to edit max marks"
+                              />
+                            </div>
                           </th>
                         );
                       })}
@@ -797,7 +830,24 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                             className="py-2 px-2 text-center min-w-[80px] bg-purple-50/70 text-purple-900 border-r border-slate-300 font-mono"
                           >
                             <div className="font-bold text-xs">{asg.name}</div>
-                            <span className="text-[10px] text-purple-600 font-normal">Max: {max}</span>
+                            <div className="flex items-center justify-center gap-1 mt-0.5">
+                              <span className="text-[10px] text-purple-600 font-normal">Max:</span>
+                              <input
+                                type="number"
+                                min="1"
+                                max="500"
+                                className="w-10 text-[10px] text-center font-bold bg-white text-purple-950 border border-purple-300 rounded px-0.5 py-0 shadow-2xs focus:outline-none focus:ring-1 focus:ring-purple-500"
+                                value={max}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10);
+                                  if (!isNaN(val) && val > 0 && onUpdateMaxMarks) {
+                                    onUpdateMaxMarks(asg.id, val);
+                                  }
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                title="Click to edit max marks"
+                              />
+                            </div>
                           </th>
                         );
                       })}

@@ -33,6 +33,10 @@ import {
   useDropStudentMutation,
 } from '../../features/academics/academicsApi';
 import { useGetStudentsQuery } from '../../features/identity/identityApi';
+import {
+  useGetCourseAttendanceSheetQuery,
+  useSaveCourseAttendanceSheetMutation,
+} from '../../features/attendance/attendanceApi';
 import { BrandDatePicker, getTodayDateString } from './components/BrandDatePicker';
 import {
   TeacherStudentDetailView,
@@ -292,6 +296,35 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
   // Tab State: 'attendance' | 'marks' | 'sheet'
   const [activeTab, setActiveTab] = useState<'attendance' | 'marks' | 'sheet'>('attendance');
+  // Cloud MongoDB Atlas Sheet Integration
+  const { data: cloudSheetData } = useGetCourseAttendanceSheetQuery({
+    deptCode: teacherDeptCode,
+    courseCode,
+    batch,
+    section,
+  });
+  const [saveCourseAttendanceSheetMutation] = useSaveCourseAttendanceSheetMutation();
+
+  useEffect(() => {
+    if (cloudSheetData?.sheet) {
+      if (Array.isArray(cloudSheetData.sheet.lectureDates) && cloudSheetData.sheet.lectureDates.length > 0) {
+        setClassDates(cloudSheetData.sheet.lectureDates);
+        try {
+          localStorage.setItem(datesKey, JSON.stringify(cloudSheetData.sheet.lectureDates));
+        } catch {}
+      }
+      if (cloudSheetData.sheet.maxMarksMap && typeof cloudSheetData.sheet.maxMarksMap === 'object') {
+        setMaxMarksMap(prev => {
+          const merged = { ...prev, ...cloudSheetData.sheet.maxMarksMap };
+          try {
+            localStorage.setItem(maxMarksKey, JSON.stringify(merged));
+          } catch {}
+          return merged;
+        });
+      }
+    }
+  }, [cloudSheetData]);
+
 
   // Lecture Dates: Only actual taken class dates (Defaults strictly to [TODAY_STR])
   const datesKey = `dailycampus_lecture_dates_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
@@ -331,11 +364,21 @@ export const TeacherCourseBatchPage: React.FC = () => {
   // Continuous Assessment Selection (Mid Term & Final Term)
   const [assessmentTerm, setAssessmentTerm] = useState<'mid' | 'final'>('mid');
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>('ct1');
+  const maxMarksKey = `dailycampus_max_marks_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
   const [maxMarksMap, setMaxMarksMap] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     COURSE_TERM_ASSESSMENTS.forEach(a => {
       map[a.id] = a.defaultMaxMarks;
     });
+    try {
+      const saved = localStorage.getItem(maxMarksKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(map, parsed);
+        }
+      }
+    } catch {}
     return map;
   });
 
@@ -476,7 +519,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
       const id = (s._id || s.id || roll).toString();
       const u = s.userId || {};
       const name = (u.name || s.name || `Student ${roll}`).trim();
-      const record = savedRecords[id] || savedRecords[roll] || {};
+      const cloudRecord = cloudSheetData?.sheet?.records?.[id] || cloudSheetData?.sheet?.records?.[roll];
+      const record = cloudRecord || savedRecords[id] || savedRecords[roll] || {};
 
       const currentStatus = record.attendanceStatus || 'Present';
       const attByDate = record.attendanceByDate || {
@@ -530,22 +574,71 @@ export const TeacherCourseBatchPage: React.FC = () => {
     }
   };
 
-  // Persist teacher marks & attendance changes to local storage
-  const saveRecordsToStorage = (list: ClassStudentItem[]) => {
+  // Persist teacher marks & attendance changes to Database and local storage
+  const saveRecordsToStorage = (
+    list: ClassStudentItem[],
+    overrideDates?: string[],
+    overrideMaxMarks?: Record<string, number>
+  ) => {
     try {
+      let datesToSave: string[];
+      if (overrideDates && Array.isArray(overrideDates)) {
+        datesToSave = overrideDates;
+      } else {
+        const dateSet = new Set<string>(classDates);
+        if (selectedDate) dateSet.add(selectedDate);
+        list.forEach(s => {
+          if (s.attendanceByDate) {
+            Object.keys(s.attendanceByDate).forEach(d => {
+              if (typeof d === 'string' && d.trim()) dateSet.add(d.trim());
+            });
+          }
+        });
+        datesToSave = Array.from(dateSet).sort();
+      }
+
+      // Synchronize classDates state so sheet view immediately gets the new date column!
+      setClassDates(datesToSave);
+
+      const maxToSave = overrideMaxMarks || maxMarksMap;
       const recordMap: Record<string, any> = {};
       list.forEach(s => {
         recordMap[s.id] = {
           attendanceStatus: s.attendanceStatus,
           attendanceByDate: s.attendanceByDate,
           assignmentMarks: s.assignmentMarks,
+          maxMarks: maxToSave,
         };
         recordMap[s.roll] = recordMap[s.id];
       });
+
       localStorage.setItem(recordsKey, JSON.stringify(recordMap));
+      localStorage.setItem(maxMarksKey, JSON.stringify(maxToSave));
+      localStorage.setItem(datesKey, JSON.stringify(datesToSave));
+
+      // DIRECT CLOUD MONGODB SAVE
+      saveCourseAttendanceSheetMutation({
+        deptCode: teacherDeptCode,
+        courseCode,
+        batch,
+        section,
+        lectureDates: datesToSave,
+        records: recordMap,
+        maxMarksMap: maxToSave,
+      })
+        .unwrap()
+        .then(() => {
+          console.log('✅ Successfully saved course sheet to MongoDB Atlas!', datesToSave);
+        })
+        .catch((err) => {
+          console.error('❌ Failed saving to MongoDB Atlas:', err);
+        });
+
       setShowSaveToast(true);
       setTimeout(() => setShowSaveToast(false), 1500);
-    } catch {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   // Active Assessment Definition
@@ -661,12 +754,31 @@ export const TeacherCourseBatchPage: React.FC = () => {
     saveRecordsToStorage(updated);
   };
 
+  const handleUpdateMaxMarksForAssessment = (asgId: string, newMax: number) => {
+    const sanitized = Math.max(1, Math.min(500, newMax));
+    const updated = {
+      ...maxMarksMap,
+      [asgId]: sanitized,
+    };
+    setMaxMarksMap(updated);
+    try {
+      localStorage.setItem(maxMarksKey, JSON.stringify(updated));
+    } catch {}
+    saveRecordsToStorage(students, classDates, updated);
+  };
+
   const handleUpdateMaxMarks = (newMax: number) => {
     const sanitized = Math.max(1, Math.min(500, newMax));
-    setMaxMarksMap(prev => ({
-      ...prev,
-      [activeAssessment.id]: sanitized,
-    }));
+    setMaxMarksMap(prev => {
+      const updated = {
+        ...prev,
+        [activeAssessment.id]: sanitized,
+      };
+      try {
+        localStorage.setItem(maxMarksKey, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
   };
 
   // Overall attendance rate for individual student
@@ -714,7 +826,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
     navigate(`/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}`);
   };
 
-  const handleToggleAttendanceForStudentDate = (studentId: string, dateStr: string, status: 'Present' | 'Late' | 'Absent') => {
+  const handleToggleAttendanceForStudentDate = (
+    studentId: string,
+    dateStr: string,
+    status: 'Present' | 'Late' | 'Absent'
+  ) => {
+    const updatedDates = Array.from(new Set([...classDates, dateStr])).sort((a, b) => a.localeCompare(b));
     const updated = students.map(s => {
       if (s.id === studentId || s.roll === studentId) {
         return {
@@ -729,7 +846,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       return s;
     });
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, updatedDates);
   };
 
   const handleUpdateStudentAttendanceForDate = (dateStr: string, status: 'Present' | 'Late' | 'Absent') => {
@@ -808,7 +925,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       ...(newDate === TODAY_STR ? { attendanceStatus: s.attendanceStatus || defaultStatus } : {}),
     }));
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, updatedDates);
   };
 
   const handleDeleteLectureDate = (targetDate: string) => {
@@ -831,7 +948,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       };
     });
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, finalDates);
   };
 
   const handleClearLectureDate = (targetDate: string) => {
@@ -2392,6 +2509,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
             maxMarksMap={maxMarksMap}
             onUpdateAttendance={handleToggleAttendanceForStudentDate}
             onUpdateAssessmentMarks={handleUpdateAnyStudentAssessmentMark}
+            onUpdateMaxMarks={handleUpdateMaxMarksForAssessment}
             onAddLectureDate={handleAddLectureDate}
             onDeleteLectureDate={handleDeleteLectureDate}
             onClearLectureDate={handleClearLectureDate}

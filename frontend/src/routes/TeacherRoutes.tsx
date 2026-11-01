@@ -1,5 +1,5 @@
 import React from 'react';
-import { Route } from 'react-router-dom';
+import { Route, Navigate } from 'react-router-dom';
 import { CampusDashboardView } from '../components/campus/CampusDashboardView';
 import { CoursePageView } from '../components/campus/views/CoursePageView';
 import { TeacherLayout } from '../pages/teacher/TeacherLayout';
@@ -31,11 +31,7 @@ export const TeacherRoutes = (
     />
     <Route
       path="/teacher/portal"
-      element={
-        <TeacherLayout>
-          <TeacherDashboardPage />
-        </TeacherLayout>
-      }
+      element={<Navigate to="/teacher/profile" replace />}
     />
 
     {/* Attendance, Marks Entry & Sheet */}

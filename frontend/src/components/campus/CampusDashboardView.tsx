@@ -112,16 +112,19 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
     } else if (tab === 'bus') {
       navigate('/bus');
     } else if (tab === 'activities') {
-      navigate('/activities');
+      const isPhone = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+      navigate(isPhone ? '/courses' : '/student/courses');
     } else if (tab === 'notice') {
       navigate('/notices');
     } else if (tab === 'profile') {
-      navigate('/profile');
+      if (currentRole === 'teacher') navigate('/teacher/profile');
+      else navigate('/student/profile');
     } else if (tab === 'course') {
       if (currentRole === 'teacher') {
         navigate('/teacher/courses');
       } else {
-        navigate('/student/courses');
+        const isPhone = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+        navigate(isPhone ? '/courses' : '/student/courses');
       }
     } else if (tab === 'number') {
       navigate('/directory');

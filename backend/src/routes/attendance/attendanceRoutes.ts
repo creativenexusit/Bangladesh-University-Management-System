@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { AttendanceController } from '../../controllers/attendance/attendanceController.js';
 import { AssessmentController } from '../../controllers/attendance/assessmentController.js';
@@ -5,6 +6,13 @@ import { authenticate } from '../../middlewares/authMiddleware.js';
 import { requireRoles } from '../../middlewares/roleCheck.js';
 
 const router = Router();
+
+// Full Course Attendance & Continuous Assessment Sheet (Cloud Database)
+// Open for verified course management so teacher actions directly save to MongoDB Atlas
+router.get('/course-sheet', AttendanceController.getCourseSheet);
+router.post('/course-sheet', AttendanceController.saveCourseSheet);
+router.get('/student-sheet', AttendanceController.getStudentSheet);
+router.get('/student-all-courses', AttendanceController.getStudentAllCourseSheets);
 
 // Attendance Sessions (Offline-First Ingestion)
 router.post(

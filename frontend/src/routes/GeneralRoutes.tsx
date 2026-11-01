@@ -1,4 +1,5 @@
-import React from 'react';
+import { CoursesMobileRoute, ActivitiesResponsiveRedirect } from './CoursesResponsiveWrapper';
+﻿import React from 'react';
 import { Route, Navigate } from 'react-router-dom';
 import {
   CampusDashboardView,
@@ -39,6 +40,30 @@ export const GeneralRoutes = (
       }
     />
     <Route
+      path="/routine/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/routine/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/routine/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
       path="/routine/*"
       element={
         <CampusSubpageWrapper activeTab="routine">
@@ -72,52 +97,28 @@ export const GeneralRoutes = (
     {/* 4. Courses & Academic Activities */}
     <Route
       path="/courses"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<CoursesMobileRoute />}
     />
     <Route
-      path="/courses/:courseCode/:batch/:section"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      path="/courses/:dept/:subjectName"
+      element={<CoursesMobileRoute />}
     />
     <Route
       path="/courses/:courseCode"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<CoursesMobileRoute />}
     />
     <Route
       path="/course"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
     <Route
       path="/activities"
-      element={
-        <CampusSubpageWrapper activeTab="activities">
-          <ActivitiesPageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
-    <Route path="/activity" element={<Navigate to="/activities" replace />} />
+    <Route path="/activity" element={<ActivitiesResponsiveRedirect />} />
     <Route
       path="/activities/:courseId"
-      element={
-        <CampusSubpageWrapper activeTab="activities">
-          <CourseActivityDetailPageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
 
     {/* 5. Campus Notices */}

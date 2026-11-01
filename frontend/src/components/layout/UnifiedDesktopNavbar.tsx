@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { logout } from '../../features/identity/authSlice';
@@ -202,32 +202,30 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
                 <Search className="w-4 h-4 text-white" />
               </button>
 
-              {/* Login or User Account */}
+              {/* Login or User Account - icon only, hover shows name */}
               {isAuthenticated && user ? (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
-                      if (user.role === 'CENTRAL_ADMIN') navigate('/admin');
-                      else if (user.role === 'TEACHER') navigate('/teacher');
+                      if (user.role === 'TEACHER') navigate('/teacher/profile');
+                      else if (user.role === 'CENTRAL_ADMIN') navigate('/admin');
                       else if (user.role === 'DEPT_ADMIN') navigate('/deptment/cse');
-                      else navigate('/student');
+                      else navigate('/student/profile');
                     }}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 transition-colors cursor-pointer group"
-                    title="Open Dashboard"
+                    className="relative group w-9 h-9 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center transition-all shadow-sm active:scale-95 cursor-pointer ring-2 ring-white/20"
+                    aria-label="User Account"
                   >
-                    {/* User Icon with Brand Red #8E040D & White Pop */}
-                    <div className="w-7 h-7 rounded-full bg-white text-[#8E040D] flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ring-2 ring-white/30">
-                      <UserIcon className="w-3.5 h-3.5 text-[#8E040D]" />
-                    </div>
-                    <span className="text-xs font-bold text-white max-w-[120px] truncate">
+                    <UserIcon className="w-4 h-4 text-[#8E040D]" />
+                    <span className="pointer-events-none absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#8E040D] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
                       {user.name || 'Account'}
                     </span>
                   </button>
 
                   <button
                     onClick={() => dispatch(logout())}
-                    className="p-1.5 rounded-lg hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
+                    className="p-2 rounded-lg hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
                     title="Sign Out"
+                    aria-label="Sign Out"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -235,10 +233,13 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
               ) : (
                 <button
                   onClick={() => navigate('/login')}
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-slate-100 text-[#8E040D] text-xs font-extrabold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="relative group w-9 h-9 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center transition-all shadow-sm active:scale-95 cursor-pointer ring-2 ring-white/20"
+                  aria-label="Login"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-[#8E040D]" />
-                  <span>Login</span>
+                  <LogIn className="w-4 h-4 text-[#8E040D]" />
+                  <span className="pointer-events-none absolute -bottom-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#8E040D] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
+                    Login
+                  </span>
                 </button>
               )}
             </div>

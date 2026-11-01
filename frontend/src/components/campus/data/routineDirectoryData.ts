@@ -272,7 +272,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 30,
     accentBg: 'bg-blue-50',
     accentText: 'text-blue-600',
-    batches: makeBatches('CSE', 40, 60),
+    batches: makeBatches('CSE', 40, 70),
   },
   {
     id: 'eee',
@@ -287,7 +287,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-amber-50',
     accentText: 'text-amber-600',
-    batches: makeBatches('EEE', 40, 60),
+    batches: makeBatches('EEE', 40, 70),
   },
   {
     id: 'bba',
@@ -302,7 +302,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-emerald-50',
     accentText: 'text-emerald-600',
-    batches: makeBatches('BBA', 40, 60),
+    batches: makeBatches('BBA', 40, 70),
   },
   {
     id: 'arch',
@@ -317,7 +317,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-purple-50',
     accentText: 'text-purple-600',
-    batches: makeBatches('Arch', 40, 60),
+    batches: makeBatches('Arch', 40, 70),
   },
   {
     id: 'pharm',
@@ -332,7 +332,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-teal-50',
     accentText: 'text-teal-600',
-    batches: makeBatches('Pharm', 40, 60),
+    batches: makeBatches('Pharm', 40, 70),
   },
   {
     id: 'law',
@@ -347,7 +347,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-rose-50',
     accentText: 'text-rose-600',
-    batches: makeBatches('Law', 40, 60),
+    batches: makeBatches('Law', 40, 70),
   },
   {
     id: 'eng',
@@ -362,7 +362,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-indigo-50',
     accentText: 'text-indigo-600',
-    batches: makeBatches('Eng', 40, 60),
+    batches: makeBatches('Eng', 40, 70),
   },
   {
     id: 'math',
@@ -377,7 +377,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-cyan-50',
     accentText: 'text-cyan-600',
-    batches: makeBatches('Math', 40, 60),
+    batches: makeBatches('Math', 40, 70),
   },
   {
     id: 'econ',
@@ -392,7 +392,7 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-sky-50',
     accentText: 'text-sky-600',
-    batches: makeBatches('Econ', 40, 60),
+    batches: makeBatches('Econ', 40, 70),
   },
   {
     id: 'soc',
@@ -407,6 +407,6 @@ export const CAMPUS_DEPARTMENTS: DepartmentInfo[] = [
     sectionsCount: 60,
     accentBg: 'bg-slate-50',
     accentText: 'text-slate-600',
-    batches: makeBatches('Soc', 40, 60),
+    batches: makeBatches('Soc', 40, 70),
   },
 ];

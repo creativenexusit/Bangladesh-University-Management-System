@@ -1,5 +1,6 @@
+import { StudentCoursesDesktopRoute } from './CoursesResponsiveWrapper';
 import React from 'react';
-import { Route } from 'react-router-dom';
+import { Route, Navigate } from 'react-router-dom';
 import { CampusDashboardView, CoursePageView, CampusSubpageWrapper } from '../pages/general';
 import { StudentLayout } from '../pages/student/StudentLayout';
 import { StudentDashboardPage } from '../pages/student/StudentDashboardPage';
@@ -10,6 +11,7 @@ import { StudentProfilePage } from '../pages/student/StudentProfilePage';
 import { StudentFacultyPage } from '../pages/student/StudentFacultyPage';
 import { StudentExamRoutinePage } from '../pages/student/StudentExamRoutinePage';
 import { StudentCoursesPage } from '../pages/student/StudentCoursesPage';
+import MyClassRoutine from '../components/campus/views/routine/MyClassRoutine';
 
 export const StudentRoutes = (
   <React.Fragment key="student-routes">
@@ -19,11 +21,7 @@ export const StudentRoutes = (
     {/* Dedicated Student Portal Modular Pages */}
     <Route
       path="/student/portal"
-      element={
-        <StudentLayout>
-          <StudentDashboardPage />
-        </StudentLayout>
-      }
+      element={<Navigate to="/student/profile" replace />}
     />
     <Route
       path="/student/profile"
@@ -35,33 +33,22 @@ export const StudentRoutes = (
     />
     <Route
       path="/student/courses"
-      element={
-        <StudentLayout>
-          <StudentCoursesPage />
-        </StudentLayout>
-      }
+      element={<StudentCoursesDesktopRoute />}
     />
     <Route
       path="/student/courses/:dept/:subjectName"
-      element={
-        <StudentLayout>
-          <StudentCoursesPage />
-        </StudentLayout>
-      }
+      element={<StudentCoursesDesktopRoute />}
     />
     <Route
       path="/student/courses/:courseCode"
-      element={
-        <StudentLayout>
-          <StudentCoursesPage />
-        </StudentLayout>
-      }
+      element={<StudentCoursesDesktopRoute />}
     />
     <Route
       path="/student/routine"
       element={
         <StudentLayout>
-          <StudentRoutinePage />
+          {/* <StudentRoutinePage /> */}
+          <MyClassRoutine />
         </StudentLayout>
       }
     />
