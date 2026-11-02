@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../../app/hooks';
 import {
   BookOpen,
+  Bell,
   Calendar,
   CheckCircle2,
   Clock3,
@@ -28,7 +29,7 @@ import {
 import {
   COURSE_TERM_ASSESSMENTS,
   getStudentAssessmentMark,
-} from '../teacher/components/TeacherStudentDetailView';
+} from '../teacher/components/courseAssessmentConstants';
 import { cleanBatchSlug, cleanDeptSlug, cleanSectionSlug } from './studentUrlHelper';
 import { useGetStudentCourseAttendanceSheetQuery,
   useGetStudentAllCourseSheetsQuery } from '../../features/attendance/attendanceApi';
@@ -213,6 +214,7 @@ export interface StudentUnifiedCourse {
   registrationType: 'REGULAR' | 'RETAKE' | 'RECOURSE' | 'IMPROVEMENT';
   teacherName: string;
   teacherEmail: string;
+  teacherPhone?: string;
   teacherRoom: string;
   batch: string;
   section: string;
@@ -234,6 +236,7 @@ export interface StudentUnifiedCourse {
   totalAssessmentObtained: number;
   totalAssessmentMax: number;
   assessmentPercentage: number;
+  notices: Array<{ id: string; text: string; date?: string; createdAt?: string }>;
 }
 
 export const StudentCoursesPage: React.FC = () => {
@@ -269,14 +272,13 @@ export const StudentCoursesPage: React.FC = () => {
   const { data: studentEnrolledData } = useGetStudentCoursesQuery(studentRoll, { skip: !studentRoll });
   const { data: deptAssignmentsData } = useGetAssignmentsByDeptQuery(deptCode, { skip: !deptCode });
   const { data: allSheetsData } = useGetStudentAllCourseSheetsQuery(
-    { studentRoll, studentProfileId, deptCode },
-    { pollingInterval: 3000 }
+    { studentRoll, studentProfileId, deptCode }
   );
 
   // Filter and Accordion states
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'ALL' | 'REGULAR' | 'RETAKE'>('ALL');
-  const [detailTab, setDetailTab] = useState<'attendance' | 'assessments' | 'info'>('attendance');
+  const [detailTab, setDetailTab] = useState<'attendance' | 'assessments' | 'notice' | 'faculty'>('attendance');
   const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'P' | 'A' | 'L'>('all');
   
   // Calendar View Accordion state
@@ -325,22 +327,24 @@ export const StudentCoursesPage: React.FC = () => {
       const absCount = attendanceSessions.filter((s) => s.status === 'Absent').length;
       const attPct = totalLec > 0 ? Math.round(((presCount + lateCount * 0.5) / totalLec) * 100) : 0;
 
-      const assessmentsList = COURSE_TERM_ASSESSMENTS.map((asg) => {
-        const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
-        const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
-        return {
-          id: asg.id,
-          name: asg.shortName || asg.name,
-          term: asg.term,
-          maxMarks,
-          obtainedMarks: typeof mark === 'number' ? mark : undefined,
-          isGraded: typeof mark === 'number',
-        };
-      });
+      const activeAssessmentIds: string[] = liveSheet?.activeAssessmentIds || ['ct1'];
+      const assessmentsList = COURSE_TERM_ASSESSMENTS
+        .filter((asg) => activeAssessmentIds.includes(asg.id))
+        .map((asg) => {
+          const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
+          const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
+          return {
+            id: asg.id,
+            name: asg.shortName || asg.name,
+            term: asg.term,
+            maxMarks,
+            obtainedMarks: typeof mark === 'number' ? mark : undefined,
+            isGraded: typeof mark === 'number',
+          };
+        });
 
-      const gradedItems = assessmentsList.filter((a) => a.isGraded);
-      const totalObtained = gradedItems.reduce((acc, a) => acc + (a.obtainedMarks || 0), 0);
-      const totalMax = gradedItems.reduce((acc, a) => acc + a.maxMarks, 0);
+      const totalObtained = assessmentsList.filter((a) => a.isGraded).reduce((acc, a) => acc + (a.obtainedMarks || 0), 0);
+      const totalMax = assessmentsList.reduce((acc, a) => acc + a.maxMarks, 0);
       const asgPct = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
 
       list.push({
@@ -353,6 +357,7 @@ export const StudentCoursesPage: React.FC = () => {
         registrationType: ec.registrationType || 'REGULAR',
         teacherName: ec.teacherName || 'Faculty Member',
         teacherEmail: ec.teacherEmail || '',
+        teacherPhone: (ec as any).teacherPhone || '+880 1711-234567',
         teacherRoom: 'Academic Building',
         batch: ec.batchNumber || currentBatch,
         section: ec.section || currentSection,
@@ -367,6 +372,7 @@ export const StudentCoursesPage: React.FC = () => {
         totalAssessmentObtained: totalObtained,
         totalAssessmentMax: totalMax,
         assessmentPercentage: asgPct,
+        notices: liveSheet?.notices || [],
       });
     });
 
@@ -411,22 +417,24 @@ export const StudentCoursesPage: React.FC = () => {
         const absCount = attendanceSessions.filter((s) => s.status === 'Absent').length;
         const attPct = totalLec > 0 ? Math.round(((presCount + lateCount * 0.5) / totalLec) * 100) : 0;
 
-        const assessmentsList = COURSE_TERM_ASSESSMENTS.map((asg) => {
-          const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
-          const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
-          return {
-            id: asg.id,
-            name: asg.shortName || asg.name,
-            term: asg.term,
-            maxMarks,
-            obtainedMarks: typeof mark === 'number' ? mark : undefined,
-            isGraded: typeof mark === 'number',
-          };
-        });
+        const activeAssessmentIds: string[] = liveSheet?.activeAssessmentIds || ['ct1'];
+        const assessmentsList = COURSE_TERM_ASSESSMENTS
+          .filter((asg) => activeAssessmentIds.includes(asg.id))
+          .map((asg) => {
+            const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
+            const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
+            return {
+              id: asg.id,
+              name: asg.shortName || asg.name,
+              term: asg.term,
+              maxMarks,
+              obtainedMarks: typeof mark === 'number' ? mark : undefined,
+              isGraded: typeof mark === 'number',
+            };
+          });
 
-        const gradedItems = assessmentsList.filter((asg) => asg.isGraded);
-        const totalObtained = gradedItems.reduce((acc, asg) => acc + (asg.obtainedMarks || 0), 0);
-        const totalMax = gradedItems.reduce((acc, asg) => acc + asg.maxMarks, 0);
+        const totalObtained = assessmentsList.filter((a) => a.isGraded).reduce((acc, a) => acc + (a.obtainedMarks || 0), 0);
+        const totalMax = assessmentsList.reduce((acc, a) => acc + a.maxMarks, 0);
         const asgPct = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
 
         const title = c.title || a.courseTitle || code;
@@ -441,6 +449,7 @@ export const StudentCoursesPage: React.FC = () => {
           registrationType: 'REGULAR',
           teacherName: u.name || t.officialEmail || 'Faculty Member',
           teacherEmail: u.email || t.officialEmail || '',
+          teacherPhone: u.phone || t.phone || '+880 1711-234567',
           teacherRoom: 'Academic Building',
           batch: currentBatch,
           section: currentSection,
@@ -455,6 +464,7 @@ export const StudentCoursesPage: React.FC = () => {
           totalAssessmentObtained: totalObtained,
           totalAssessmentMax: totalMax,
           assessmentPercentage: asgPct,
+          notices: liveSheet?.notices || [],
         });
       }
     });
@@ -481,7 +491,6 @@ export const StudentCoursesPage: React.FC = () => {
     },
     {
       skip: !user,
-      pollingInterval: 3000,
     }
   );
 
@@ -522,6 +531,7 @@ export const StudentCoursesPage: React.FC = () => {
         registrationType: 'REGULAR' as const,
         teacherName: 'Prof. Dr. Rafiqul Islam',
         teacherEmail: 'rafiqul.cse@bu.edu.bd',
+        teacherPhone: '+880 1711-234567',
         teacherRoom: 'Room 502, Academic Building',
         batch: currentBatch,
         section: currentSection,
@@ -536,6 +546,7 @@ export const StudentCoursesPage: React.FC = () => {
         totalAssessmentObtained: 0,
         totalAssessmentMax: 0,
         assessmentPercentage: 0,
+        notices: [],
       };
     }
 
@@ -567,22 +578,24 @@ export const StudentCoursesPage: React.FC = () => {
       const absCount = attendanceSessions.filter((s) => s.status === 'Absent').length;
       const attPct = totalLec > 0 ? Math.round(((presCount + lateCount * 0.5) / totalLec) * 100) : 0;
 
-      const assessmentsList = COURSE_TERM_ASSESSMENTS.map((asg) => {
-        const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
-        const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
-        return {
-          id: asg.id,
-          name: asg.shortName || asg.name,
-          term: asg.term,
-          maxMarks,
-          obtainedMarks: typeof mark === 'number' ? mark : undefined,
-          isGraded: typeof mark === 'number',
-        };
-      });
+      const activeAssessmentIds: string[] = dbCourseSheetData.activeAssessmentIds || ['ct1'];
+      const assessmentsList = COURSE_TERM_ASSESSMENTS
+        .filter((asg) => activeAssessmentIds.includes(asg.id))
+        .map((asg) => {
+          const mark = getStudentAssessmentMark(studentRecord?.assignmentMarks, asg.id);
+          const maxMarks = getAssessmentMaxMarks(maxMarksMap, asg.id, asg.defaultMaxMarks);
+          return {
+            id: asg.id,
+            name: asg.shortName || asg.name,
+            term: asg.term,
+            maxMarks,
+            obtainedMarks: typeof mark === 'number' ? mark : undefined,
+            isGraded: typeof mark === 'number',
+          };
+        });
 
-      const gradedItems = assessmentsList.filter((a) => a.isGraded);
-      const totalObtained = gradedItems.reduce((acc, a) => acc + (a.obtainedMarks || 0), 0);
-      const totalMax = gradedItems.reduce((acc, a) => acc + a.maxMarks, 0);
+      const totalObtained = assessmentsList.filter((a) => a.isGraded).reduce((acc, a) => acc + (a.obtainedMarks || 0), 0);
+      const totalMax = assessmentsList.reduce((acc, a) => acc + a.maxMarks, 0);
       const asgPct = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
 
       return {
@@ -597,6 +610,7 @@ export const StudentCoursesPage: React.FC = () => {
         totalAssessmentObtained: totalObtained,
         totalAssessmentMax: totalMax,
         assessmentPercentage: asgPct,
+        notices: dbCourseSheetData.notices || base.notices || [],
       };
     }
 
@@ -785,37 +799,52 @@ export const StudentCoursesPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Minimal Tab Switcher */}
-        <div className="flex border-b border-slate-200 gap-1 bg-white px-2 pt-2 rounded-t">
+        {/* Minimal Tab Switcher - Single Line on Mobile & Desktop */}
+        <div className="flex items-center border-b border-slate-200 bg-white rounded-t px-2 overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setDetailTab('attendance')}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
               detailTab === 'attendance'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            Attendance ({selectedCourse.attendedLectures}/{selectedCourse.totalLectures})
+            Attendance
           </button>
           <button
             onClick={() => setDetailTab('assessments')}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
               detailTab === 'assessments'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            Assessment ({selectedCourse.totalAssessmentObtained})
+            Assessment
           </button>
           <button
-            onClick={() => setDetailTab('info')}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-              detailTab === 'info'
+            onClick={() => setDetailTab('notice')}
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+              detailTab === 'notice'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            Faculty & Info
+            <span>Notice</span>
+            {selectedCourse.notices && selectedCourse.notices.length > 0 && (
+              <span className="w-4 h-4 rounded-full bg-[#990000] text-white text-[9px] flex items-center justify-center font-mono">
+                {selectedCourse.notices.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setDetailTab('faculty')}
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
+              detailTab === 'faculty'
+                ? 'border-[#990000] text-[#990000]'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Faculty
           </button>
         </div>
 
@@ -1135,15 +1164,72 @@ export const StudentCoursesPage: React.FC = () => {
               <div className="px-3 py-2.5 bg-slate-50 grid grid-cols-12 items-center text-xs font-bold text-slate-900">
                 <div className="col-span-8">Total Scored</div>
                 <div className="col-span-4 text-right font-mono text-[#990000]">
-                  {selectedCourse.totalAssessmentObtained} / {selectedCourse.totalAssessmentMax || 60}
+                  {selectedCourse.totalAssessmentObtained} / {selectedCourse.totalAssessmentMax}
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 3: INFO */}
-        {detailTab === 'info' && (
+        {/* TAB 3: NOTICE */}
+        {detailTab === 'notice' && (
+          <div className="bg-white rounded-b border border-t-0 border-slate-200 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <Bell className="w-3.5 h-3.5 text-[#990000]" />
+                <span>Class Notices & Next Exam Reminders</span>
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">
+                {selectedCourse.notices?.length || 0} notice{selectedCourse.notices?.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            {(!selectedCourse.notices || selectedCourse.notices.length === 0) ? (
+              <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-lg text-xs text-slate-400 space-y-1">
+                <Bell className="w-6 h-6 text-slate-300 mx-auto mb-1" />
+                <p className="font-semibold text-slate-600">No notices posted yet</p>
+                <p className="text-[11px]">When the instructor announces next exams or assignments, they will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {selectedCourse.notices.map((n, idx) => (
+                  <div
+                    key={n.id || idx}
+                    className={`p-3 rounded-lg border transition-all ${
+                      idx === 0
+                        ? 'bg-red-50/40 border-red-200 shadow-2xs'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-1.5">
+                        {idx === 0 && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#990000] text-white">
+                            Latest
+                          </span>
+                        )}
+                        <span className="text-[11px] font-mono text-slate-500 font-semibold">
+                          {n.date || 'Notice'}
+                        </span>
+                      </div>
+                      {n.createdAt && (
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-800 font-medium whitespace-pre-wrap leading-relaxed">
+                      {n.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: FACULTY */}
+        {detailTab === 'faculty' && (
           <div className="bg-white rounded-b border border-t-0 border-slate-200 p-4 text-xs space-y-2">
             <div className="flex justify-between py-1.5 border-b border-slate-100">
               <span className="text-slate-500">Instructor:</span>
@@ -1151,7 +1237,16 @@ export const StudentCoursesPage: React.FC = () => {
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-100">
               <span className="text-slate-500">Email:</span>
-              <span className="font-mono text-slate-700">{selectedCourse.teacherEmail}</span>
+              <a href={`mailto:${selectedCourse.teacherEmail}`} className="font-mono text-indigo-600 font-semibold hover:underline">{selectedCourse.teacherEmail}</a>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-slate-100">
+              <span className="text-slate-500">Phone:</span>
+              <a
+                href={`tel:${selectedCourse.teacherPhone || '+880 1711-234567'}`}
+                className="font-mono text-indigo-600 font-semibold hover:underline"
+              >
+                {selectedCourse.teacherPhone || '+880 1711-234567'}
+              </a>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-100">
               <span className="text-slate-500">Room:</span>

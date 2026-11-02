@@ -24,7 +24,7 @@ import {
   COURSE_TERM_ASSESSMENTS,
   CourseAssessmentItem,
   getStudentAssessmentMark,
-} from './TeacherStudentDetailView';
+} from './courseAssessmentConstants';
 import { BrandDatePicker } from './BrandDatePicker';
 
 interface TeacherBatchAttendancePageProps {
@@ -35,6 +35,8 @@ interface TeacherBatchAttendancePageProps {
   batch: string;
   section: string;
   maxMarksMap?: Record<string, number>;
+  activeAssessmentIds?: string[];
+  onToggleAssessmentActive?: (asgId: string) => void;
   onUpdateAttendance: (studentId: string, dateStr: string, status: 'Present' | 'Late' | 'Absent') => void;
   onUpdateAssessmentMarks: (studentId: string, asgId: string, markValue: number, maxMarks: number) => void;
   onUpdateMaxMarks?: (asgId: string, newMax: number) => void;
@@ -54,6 +56,8 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
   batch,
   section,
   maxMarksMap = {},
+  activeAssessmentIds = ['ct1'],
+  onToggleAssessmentActive,
   onUpdateAttendance,
   onUpdateAssessmentMarks,
   onUpdateMaxMarks,
@@ -140,14 +144,14 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
       let midSum = 0;
       midAssessments.forEach(asg => {
         const mark = getStudentAssessmentMark(s.assignmentMarks, asg.id);
-        if (typeof mark === 'number') midSum += mark;
+        if (activeAssessmentIds.includes(asg.id) && typeof mark === 'number') midSum += mark;
       });
 
       // Calculate Final Term marks sum
       let finalSum = 0;
       finalAssessments.forEach(asg => {
         const mark = getStudentAssessmentMark(s.assignmentMarks, asg.id);
-        if (typeof mark === 'number') finalSum += mark;
+        if (activeAssessmentIds.includes(asg.id) && typeof mark === 'number') finalSum += mark;
       });
 
       const grandTotal = midSum + finalSum;
@@ -164,7 +168,7 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
       });
     });
     return map;
-  }, [students, allDates, midAssessments, finalAssessments]);
+  }, [students, allDates, midAssessments, finalAssessments, activeAssessmentIds]);
 
   // Overall batch statistics
   const batchStats = useMemo(() => {
@@ -784,20 +788,44 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                   {showMid && (
                     <>
                       {midAssessments.map(asg => {
+                        const isActive = activeAssessmentIds.includes(asg.id);
                         const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
                         return (
                           <th
                             key={asg.id}
-                            className="py-2 px-2 text-center min-w-[80px] bg-indigo-50/70 text-indigo-900 border-r border-slate-300 font-mono"
+                            className={`py-1.5 px-2 text-center min-w-[85px] border-r border-slate-300 font-mono transition-colors ${
+                              isActive ? 'bg-indigo-50/70 text-indigo-900' : 'bg-slate-100 text-slate-400 opacity-70'
+                            }`}
                           >
-                            <div className="font-bold text-xs">{asg.name}</div>
-                            <div className="flex items-center justify-center gap-1 mt-0.5">
+                            <div className="font-bold text-xs truncate max-w-[85px] mx-auto">{asg.name}</div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleAssessmentActive?.(asg.id);
+                              }}
+                              className={`mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase transition-all cursor-pointer inline-flex items-center justify-center gap-1 mx-auto ${
+                                isActive
+                                  ? 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
+                                  : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                              }`}
+                              title={isActive ? 'Active: Click to disable assessment' : 'Disabled: Click to activate assessment'}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white' : 'bg-slate-400'}`}></span>
+                              {isActive ? 'Active' : 'Off'}
+                            </button>
+                            <div className="flex items-center justify-center gap-1 mt-1">
                               <span className="text-[10px] text-indigo-600 font-normal">Max:</span>
                               <input
                                 type="number"
                                 min="1"
                                 max="500"
-                                className="w-10 text-[10px] text-center font-bold bg-white text-indigo-950 border border-indigo-300 rounded px-0.5 py-0 shadow-2xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                disabled={!isActive}
+                                className={`w-10 text-[10px] text-center font-bold rounded px-0.5 py-0 shadow-2xs focus:outline-none ${
+                                  isActive
+                                    ? 'bg-white text-indigo-950 border border-indigo-300 focus:ring-1 focus:ring-indigo-500'
+                                    : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                }`}
                                 value={max}
                                 onChange={(e) => {
                                   const val = parseInt(e.target.value, 10);
@@ -806,7 +834,7 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                                   }
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                title="Click to edit max marks"
+                                title={isActive ? 'Click to edit max marks' : 'Activate to edit max marks'}
                               />
                             </div>
                           </th>
@@ -823,20 +851,44 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                   {showFinal && (
                     <>
                       {finalAssessments.map(asg => {
+                        const isActive = activeAssessmentIds.includes(asg.id);
                         const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
                         return (
                           <th
                             key={asg.id}
-                            className="py-2 px-2 text-center min-w-[80px] bg-purple-50/70 text-purple-900 border-r border-slate-300 font-mono"
+                            className={`py-1.5 px-2 text-center min-w-[85px] border-r border-slate-300 font-mono transition-colors ${
+                              isActive ? 'bg-purple-50/70 text-purple-900' : 'bg-slate-100 text-slate-400 opacity-70'
+                            }`}
                           >
-                            <div className="font-bold text-xs">{asg.name}</div>
-                            <div className="flex items-center justify-center gap-1 mt-0.5">
+                            <div className="font-bold text-xs truncate max-w-[85px] mx-auto">{asg.name}</div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleAssessmentActive?.(asg.id);
+                              }}
+                              className={`mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase transition-all cursor-pointer inline-flex items-center justify-center gap-1 mx-auto ${
+                                isActive
+                                  ? 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
+                                  : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                              }`}
+                              title={isActive ? 'Active: Click to disable assessment' : 'Disabled: Click to activate assessment'}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white' : 'bg-slate-400'}`}></span>
+                              {isActive ? 'Active' : 'Off'}
+                            </button>
+                            <div className="flex items-center justify-center gap-1 mt-1">
                               <span className="text-[10px] text-purple-600 font-normal">Max:</span>
                               <input
                                 type="number"
                                 min="1"
                                 max="500"
-                                className="w-10 text-[10px] text-center font-bold bg-white text-purple-950 border border-purple-300 rounded px-0.5 py-0 shadow-2xs focus:outline-none focus:ring-1 focus:ring-purple-500"
+                                disabled={!isActive}
+                                className={`w-10 text-[10px] text-center font-bold rounded px-0.5 py-0 shadow-2xs focus:outline-none ${
+                                  isActive
+                                    ? 'bg-white text-purple-950 border border-purple-300 focus:ring-1 focus:ring-purple-500'
+                                    : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                }`}
                                 value={max}
                                 onChange={(e) => {
                                   const val = parseInt(e.target.value, 10);
@@ -845,7 +897,7 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                                   }
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                title="Click to edit max marks"
+                                title={isActive ? 'Click to edit max marks' : 'Activate to edit max marks'}
                               />
                             </div>
                           </th>
@@ -966,27 +1018,37 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                       {showMid && (
                         <>
                           {midAssessments.map(asg => {
+                            const isActive = activeAssessmentIds.includes(asg.id);
                             const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
                             const currentMark = getStudentAssessmentMark(s.assignmentMarks, asg.id);
 
                             return (
                               <td
                                 key={asg.id}
-                                className="py-1.5 px-2 text-center border-r border-slate-200 bg-indigo-50/15"
+                                className={`py-1.5 px-2 text-center border-r border-slate-200 ${
+                                  isActive ? 'bg-indigo-50/15' : 'bg-slate-100/50 opacity-40 cursor-not-allowed'
+                                }`}
                               >
                                 <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="number"
                                     min={0}
                                     max={max}
+                                    disabled={!isActive}
                                     value={typeof currentMark === 'number' ? currentMark : ''}
-                                    placeholder="—"
+                                    placeholder={isActive ? "—" : "Off"}
                                     onChange={e => {
+                                      if (!isActive) return;
                                       const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
                                       onUpdateAssessmentMarks(s.id, asg.id, isNaN(val) ? 0 : val, max);
                                     }}
                                     onClick={e => e.stopPropagation()}
-                                    className="w-13 text-center font-mono font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded px-1 py-1 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-500 shadow-2xs"
+                                    className={`w-13 text-center font-mono font-bold text-xs rounded px-1 py-1 shadow-2xs ${
+                                      isActive
+                                        ? 'text-slate-900 bg-white border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-500'
+                                        : 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed'
+                                    }`}
+                                    title={!isActive ? 'Assessment is disabled' : undefined}
                                   />
                                 </div>
                               </td>
@@ -1003,27 +1065,37 @@ export const TeacherBatchAttendancePage: React.FC<TeacherBatchAttendancePageProp
                       {showFinal && (
                         <>
                           {finalAssessments.map(asg => {
+                            const isActive = activeAssessmentIds.includes(asg.id);
                             const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
                             const currentMark = getStudentAssessmentMark(s.assignmentMarks, asg.id);
 
                             return (
                               <td
                                 key={asg.id}
-                                className="py-1.5 px-2 text-center border-r border-slate-200 bg-purple-50/15"
+                                className={`py-1.5 px-2 text-center border-r border-slate-200 ${
+                                  isActive ? 'bg-purple-50/15' : 'bg-slate-100/50 opacity-40 cursor-not-allowed'
+                                }`}
                               >
                                 <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="number"
                                     min={0}
                                     max={max}
+                                    disabled={!isActive}
                                     value={typeof currentMark === 'number' ? currentMark : ''}
-                                    placeholder="—"
+                                    placeholder={isActive ? "—" : "Off"}
                                     onChange={e => {
+                                      if (!isActive) return;
                                       const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
                                       onUpdateAssessmentMarks(s.id, asg.id, isNaN(val) ? 0 : val, max);
                                     }}
                                     onClick={e => e.stopPropagation()}
-                                    className="w-13 text-center font-mono font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded px-1 py-1 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-500 shadow-2xs"
+                                    className={`w-13 text-center font-mono font-bold text-xs rounded px-1 py-1 shadow-2xs ${
+                                      isActive
+                                        ? 'text-slate-900 bg-white border border-slate-300 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-500'
+                                        : 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed'
+                                    }`}
+                                    title={!isActive ? 'Assessment is disabled' : undefined}
                                   />
                                 </div>
                               </td>

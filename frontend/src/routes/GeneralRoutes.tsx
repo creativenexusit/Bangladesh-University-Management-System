@@ -20,6 +20,7 @@ import {
   DepartmentDetailPageView,
   AdministrationPageView,
   FacilityComingSoonPageView,
+  BloodDonorsPageView,
 } from '../pages/general';
 import { PublicTeacherProfilePage } from '../pages/teacher/PublicTeacherProfilePage';
 import { PublicStudentProfilePage } from '../pages/student/PublicStudentProfilePage';
@@ -324,7 +325,7 @@ export const GeneralRoutes = (
       path="/blood"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <FacilityComingSoonPageView facilityId="blood" />
+          <BloodDonorsPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -332,7 +333,7 @@ export const GeneralRoutes = (
       path="/blood-club"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <FacilityComingSoonPageView facilityId="blood" />
+          <BloodDonorsPageView />
         </CampusSubpageWrapper>
       }
     />

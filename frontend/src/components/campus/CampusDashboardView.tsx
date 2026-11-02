@@ -105,7 +105,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
       navigate('/');
     } else if (tab === 'routine') {
       if (currentRole === 'teacher') {
-        navigate('/routine?mine=true');
+        navigate('/teacher/routine');
       } else {
         navigate(getStudentRoutineUrl());
       }
@@ -135,7 +135,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
   const handleQuickGridAction = (action: string) => {
     if (action === 'routine' || action === 'exam') {
       if (currentRole === 'teacher') {
-        navigate('/routine?mine=true');
+        navigate('/teacher/routine');
       } else {
         navigate(getStudentRoutineUrl());
       }
@@ -216,7 +216,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                   role={currentRole}
                   onOpenRoutine={() => {
                     if (currentRole === 'teacher') {
-                      navigate('/routine?mine=true');
+                      navigate('/teacher/routine');
                     } else {
                       navigate('/routine');
                     }

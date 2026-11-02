@@ -5,7 +5,7 @@ import { DepartmentListView } from './routine/DepartmentListView';
 import { BatchSectionListView } from './routine/BatchSectionListView';
 import { RoutineScheduleView } from './routine/RoutineScheduleView';
 import { MyClassRoutine } from './routine/MyClassRoutine';
-import { TeacherClassRoutine } from './routine/TeacherClassRoutine';
+import { MyClassRoutineTeacher } from './routine/MyClassRoutineTeacher';
 
 interface RoutinePageViewProps {
   role?: CampusRole;
@@ -30,7 +30,9 @@ export const RoutinePageView: React.FC<RoutinePageViewProps> = ({ onBack }) => {
   const isMyRoutine = location.pathname.startsWith('/routine/my') || cleanDept.toLowerCase() === 'my';
   const isTeacherRoutine =
     location.pathname.startsWith('/routine/teacher') ||
-    cleanDept.toLowerCase() === 'teacher' ||
+    cleanDept.toLowerCase() === 'teacher';
+  const isFacultyDirectory =
+    location.pathname.startsWith('/routine/faculty') ||
     cleanDept.toLowerCase() === 'faculty';
 
   return (
@@ -41,7 +43,14 @@ export const RoutinePageView: React.FC<RoutinePageViewProps> = ({ onBack }) => {
           <MyClassRoutine onBack={() => navigate('/routine')} />
         ) : isTeacherRoutine ? (
           /* TEACHER CLASS ROUTINE VIEW */
-          <TeacherClassRoutine onBack={() => navigate('/routine')} />
+          <MyClassRoutineTeacher onBack={() => navigate('/routine')} />
+        ) : isFacultyDirectory ? (
+          /* PUBLIC FACULTY ROUTINE DIRECTORY VIEW */
+          <DepartmentListView
+            initialTab="faculty"
+            onSelectDepartment={(code) => navigate(`/routine/${code.toLowerCase()}`)}
+            onBack={onBack ? onBack : () => navigate('/')}
+          />
         ) : cleanDept && cleanBatch && cleanSection ? (
           /* LEVEL 3: ROUTINE SCHEDULE VIEW */
           <RoutineScheduleView

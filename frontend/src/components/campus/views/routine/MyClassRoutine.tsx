@@ -12,12 +12,16 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useAppSelector } from '../../../../app/hooks';
-import { RoutineClassItem, makeSections } from '../../data/routineDirectoryData';
+import { RoutineClassItem } from '../../data/routineDirectoryData';
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
 } from '../../../../features/infrastructure/infrastructureApi';
-import { useGetDepartmentSpreadsheetQuery } from '../../../../features/routine/routineApi';
+import {
+  useGetDepartmentSpreadsheetQuery,
+  useGetAllRoutinesQuery,
+} from '../../../../features/routine/routineApi';
+import { getAdminClassRoutines } from '../../../../features/admin/adminEntityStore';
 import { useGetStudentsQuery } from '../../../../features/identity/identityApi';
 
 interface MyClassRoutineProps {
@@ -159,15 +163,33 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
 
   // 3. Query real routines from backend for this student's department
   const { data: dbSpreadsheetData, isLoading: isRoutinesLoading } =
-    useGetDepartmentSpreadsheetQuery(deptMongoId, {
-      skip: !deptMongoId || !studentInfo,
+    useGetDepartmentSpreadsheetQuery(deptMongoId || studentInfo?.deptCode || 'CSE', {
+      skip: !studentInfo,
     });
+  const { data: allRoutinesData } = useGetAllRoutinesQuery({ deptCode: studentInfo?.deptCode || 'CSE' });
 
   // 4. Day tabs state
   const [selectedDay, setSelectedDay] = useState('Sunday');
   const todayName = useMemo(() => {
     return new Date().toLocaleDateString('en-US', { weekday: 'long' });
   }, []);
+
+  // Batch & Section selector state (default to student's enrolled batch & section)
+  const [selectedBatchCode, setSelectedBatchCode] = useState<string>('');
+  const [selectedSectionCode, setSelectedSectionCode] = useState<string>('');
+
+  const effectiveBatchCode = selectedBatchCode || studentInfo?.batchCode || '65';
+  const effectiveSection = (selectedSectionCode || studentInfo?.section || 'A').toUpperCase();
+
+  // Batches available for this department
+  const availableBatches = useMemo(() => {
+    if (!studentInfo || !dbBatchesData?.batches) return [];
+    return dbBatchesData.batches.filter((b: any) => {
+      const bDept = (b.departmentId?.shortCode || b.departmentId?.name || '').toUpperCase();
+      const sDept = (studentInfo.deptCode || 'CSE').toUpperCase();
+      return !bDept || bDept === sDept;
+    });
+  }, [studentInfo, dbBatchesData]);
 
   // Live formatted Date & Time
   const [formattedDateTime, setFormattedDateTime] = useState(() => {
@@ -195,15 +217,29 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
 
   // 5. Backend matching slots for this student's specific batch and section
   const backendMatchingSlots = useMemo(() => {
-    if (!studentInfo || !dbSpreadsheetData?.routines || !Array.isArray(dbSpreadsheetData.routines)) {
+    const map = new Map<string, any>();
+    (allRoutinesData?.routines || []).forEach((r: any) => map.set(r._id || r.id, r));
+    (dbSpreadsheetData?.routines || []).forEach((r: any) => map.set(r._id || r.id, r));
+    getAdminClassRoutines().forEach((r: any) => {
+      if (!map.has(r.id) && !map.has(r._id)) {
+        map.set(r.id || r._id, r);
+      }
+    });
+    const sourceList = Array.from(map.values());
+
+    if (!studentInfo || !sourceList || !Array.isArray(sourceList)) {
       return [];
     }
 
-    const cleanBatch = studentInfo.batchCode.toLowerCase().replace(/\D/g, '');
-    const cleanSec = studentInfo.section.toUpperCase();
+    const cleanBatch = (effectiveBatchCode || '').toLowerCase().replace(/\D/g, '');
+    const cleanSec = (effectiveSection || 'A').toUpperCase();
 
-    return dbSpreadsheetData.routines.filter((slot: any) => {
-      const slotBatchCode = (slot.batchId?.batchCode || '').toString().toLowerCase().replace(/\D/g, '');
+    return sourceList.filter((slot: any) => {
+      const slotDept = (slot.deptCode || '').toString().toUpperCase();
+      const targetDept = (studentInfo.deptCode || 'CSE').toUpperCase();
+      const deptMatches = !slotDept || slotDept === targetDept;
+
+      const slotBatchCode = (slot.batch || slot.batchId?.batchCode || '').toString().toLowerCase().replace(/\D/g, '');
       const slotBatchName = (slot.batchId?.batchName || '').toString().toLowerCase();
       const batchMatches =
         slotBatchCode === cleanBatch ||
@@ -213,13 +249,13 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
       const slotSec = (slot.section || '').toUpperCase();
       const secMatches = slotSec === cleanSec || slotSec === 'ALL' || !cleanSec;
 
-      return batchMatches && secMatches;
+      return deptMatches && batchMatches && secMatches;
     });
-  }, [studentInfo, dbSpreadsheetData]);
+  }, [studentInfo, effectiveBatchCode, effectiveSection, allRoutinesData, dbSpreadsheetData]);
 
   const isRealData = backendMatchingSlots.length > 0;
 
-  // 6. Slots grouped by day (real database data or curriculum fallback)
+  // 6. Slots grouped by day (strictly real database data - no demo/mock data)
   const slotsByDay: Record<string, RoutineClassItem[]> = useMemo(() => {
     const map: Record<string, RoutineClassItem[]> = {
       Saturday: [],
@@ -234,38 +270,30 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
     if (backendMatchingSlots.length > 0) {
       backendMatchingSlots.forEach((slot: any) => {
         const day = slot.dayOfWeek || 'Sunday';
-        const course = slot.courseAssignmentId?.courseId;
-        const teacher = slot.courseAssignmentId?.teacherId;
-        const room = slot.roomId;
+        const code = slot.courseCode || slot.courseAssignmentId?.courseId?.code || studentInfo?.deptCode || 'CSE';
+        const title = slot.courseTitle || slot.courseAssignmentId?.courseId?.title || 'Class Routine';
+        const type = ((slot.type || slot.courseAssignmentId?.courseId?.type || title || 'THEORY').toUpperCase().includes('LAB')) ? 'Lab' : 'Theory';
+        const room = slot.roomCode || slot.roomId?.roomNumber || 'Room TBA';
+        const building = slot.floor ? `Academic Complex (${slot.floor})` : (slot.roomId?.buildingName || 'Academic Complex');
+        const teacher = slot.teacherName || slot.courseAssignmentId?.teacherId?.userId?.name || 'Faculty Member';
+        const teacherInitials = slot.teacherCode || slot.courseAssignmentId?.teacherId?.initials || 'FAC';
 
         const item: RoutineClassItem = {
           time: `${slot.startTime} - ${slot.endTime}`,
-          code: course?.code || studentInfo?.deptCode || 'CSE',
-          title: course?.title || 'Class Routine',
-          type: (course?.type || 'THEORY').toUpperCase().includes('LAB') ? 'Lab' : 'Theory',
-          room: room?.roomNumber ? `${room.roomNumber}` : 'Room TBA',
-          building: room?.buildingName || 'Academic Complex',
-          teacher: teacher?.userId?.name || 'Faculty Member',
-          teacherInitials: teacher?.initials || 'FAC',
-          credits: course?.credits || 3.0,
+          code,
+          title,
+          type: type as any,
+          room,
+          building,
+          teacher,
+          teacherInitials,
+          credits: slot.courseAssignmentId?.courseId?.credits || 3.0,
           status: 'Upcoming',
         };
 
         if (!map[day]) map[day] = [];
         map[day].push(item);
       });
-      return map;
-    }
-
-    // Fallback to generated section schedule
-    if (studentInfo) {
-      const generatedSections = makeSections(studentInfo.deptCode, studentInfo.batchNum);
-      const match =
-        generatedSections.find((s) => s.id === studentInfo.section) ||
-        generatedSections[0];
-      if (match?.routinesByDay) {
-        return match.routinesByDay;
-      }
     }
 
     return map;
@@ -345,14 +373,10 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
           </h1>
         </div>
 
-        {isRealData ? (
+        {isRealData && (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
             <Database className="w-3 h-3 text-emerald-600" />
-            Live Database
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-            Enrolled Schedule
+            Live Routine
           </span>
         )}
       </div>
@@ -375,26 +399,58 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
             </div>
           </div>
 
-          {/* Step 2: Left = Dept: CSE - Batch: 68 - Section: A, Right = Semester */}
+          {/* Step 2: Left = Dept: CSE - Batch: 65 - Section: A, Right = Semester */}
           <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            {/* Left: Department - Batch - Section (same format on mobile & computer) */}
+            {/* Left: Department - Batch - Section */}
             <div className="flex flex-wrap items-center gap-1.5 font-mono font-bold text-[11px]">
               <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                <span className="font-sans font-medium text-slate-500 mr-1">Dept:</span>
+                <span className="hidden sm:inline font-sans font-medium text-slate-500 mr-1">Dept:</span>
                 {studentInfo.deptCode}
               </span>
 
-              <span className="px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
-                <span className="font-sans font-medium text-red-500 mr-1">Batch:</span>
-                {studentInfo.batchCode || studentInfo.batchName.replace(/\D/g, '') || studentInfo.batchName}
-              </span>
+              {/* Batch Selector */}
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
+                <span className="hidden sm:inline font-sans font-medium text-red-500 mr-1">Batch:</span>
+                <select
+                  value={effectiveBatchCode}
+                  onChange={(e) => setSelectedBatchCode(e.target.value)}
+                  className="bg-transparent font-bold text-[#990000] cursor-pointer outline-hidden pr-1"
+                >
+                  {availableBatches.length > 0 ? (
+                    availableBatches.map((b: any) => (
+                      <option key={b._id || b.batchCode} value={b.batchCode} className="text-slate-800">
+                        {b.batchCode}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="65" className="text-slate-800">65</option>
+                      <option value="68" className="text-slate-800">68</option>
+                      <option value="74" className="text-slate-800">74</option>
+                      <option value="75" className="text-slate-800">75</option>
+                    </>
+                  )}
+                </select>
+              </div>
 
-              <span className="px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
-                {studentInfo.section}
-              </span>
+              {/* Section Selector */}
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
+                <span className="hidden sm:inline font-sans font-medium text-red-500 mr-1">Sec:</span>
+                <select
+                  value={effectiveSection}
+                  onChange={(e) => setSelectedSectionCode(e.target.value)}
+                  className="bg-transparent font-bold text-[#990000] cursor-pointer outline-hidden pr-1"
+                >
+                  {['A', 'B', 'C', 'D'].map((sec) => (
+                    <option key={sec} value={sec} className="text-slate-800">
+                      {sec}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Right: Current Semester (No date, semester shown) */}
+            {/* Right: Current Semester */}
             <div className="text-[11px] font-bold text-slate-700 font-mono shrink-0 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200">
               {studentInfo.semester}
             </div>
@@ -407,7 +463,6 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
         {DAY_TABS.map((day) => {
           const isSelected = selectedDay === day.full;
           const isToday = day.full === todayName;
-          const count = (slotsByDay[day.full] || []).length;
           return (
             <button
               key={day.short}
@@ -425,7 +480,6 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
                   <span className="hidden sm:inline">{day.full}</span>
                 </>
               )}
-
             </button>
           );
         })}
@@ -446,15 +500,25 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
           <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
             Loading your routine...
           </div>
+        ) : !isRealData ? (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3 shadow-2xs">
+            <div className="w-14 h-14 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
+              <Calendar className="w-7 h-7" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-slate-800">Routine Not Found</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                No class routine has been published for {studentInfo?.deptCode} Batch {effectiveBatchCode} (Section {effectiveSection}) yet.
+              </p>
+            </div>
+          </div>
         ) : currentDaySlots.length === 0 ? (
-          <div className="bg-white rounded-xl p-10 border border-slate-200 text-center space-y-2">
-            <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-xs font-bold text-slate-700">
-              No classes scheduled on {selectedDay}
-            </p>
-            <p className="text-[11px] text-slate-400">
-              No academic commitments recorded for this day.
-            </p>
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-2 shadow-2xs">
+            <div className="w-12 h-12 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
+              <Clock className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-800">No classes scheduled on {selectedDay}</h3>
+            <p className="text-xs text-slate-500">No routine scheduled for this day.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5">

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { useGetTeachersQuery } from '../../features/identity/identityApi';
 import { useToast } from '../../components/common/Toast';
@@ -26,6 +26,7 @@ export const PublicTeacherProfilePage: React.FC = () => {
     teacherSlug: string;
     designationSlug?: string;
   }>();
+  const navigate = useNavigate();
 
   const { showToast } = useToast();
   const [copied, setCopied] = React.useState(false);
@@ -154,50 +155,51 @@ export const PublicTeacherProfilePage: React.FC = () => {
       </header>
 
       {/* Main Profile Container */}
-      <main className="max-w-4xl mx-auto px-4 pt-6 space-y-4">
+      <main className="max-w-4xl mx-auto px-4 pt-4 sm:pt-6 space-y-3 sm:space-y-4">
+        {/* Top Navigation Row: Left = Back Button, Right = Share & QR Code */}
+        <div className="flex items-center justify-between gap-3">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-colors cursor-pointer text-xs font-bold shrink-0"
+            title="Back"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-700" />
+            <span>Back</span>
+          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={handleShare}
+              className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              title="Share Profile"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copied ? 'Copied' : 'Share'}</span>
+            </button>
+
+            <button
+              onClick={handleDownloadQr}
+              className="px-3 py-1.5 bg-[#990000] hover:bg-[#7a0000] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              title="Download QR Code"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>QR Code</span>
+            </button>
+          </div>
+        </div>
+
         {/* Profile Header Card */}
         <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-2xs border-t-3 border-t-[#990000]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-            <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full bg-red-50 border border-[#990000]/20 flex items-center justify-center text-xl font-bold text-[#990000] shrink-0 shadow-inner">
-                {avatarInitial}
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-red-50 text-[#990000] border border-red-200 uppercase">
-                    {deptCode}
-                  </span>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    Faculty Member
-                  </span>
-                </div>
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-                  {teacherName}
-                </h1>
-                <p className="text-xs text-[#990000] font-semibold">{designation}</p>
-                <p className="text-[11px] text-slate-500">{departmentName}</p>
-              </div>
+          <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+            <div className="w-14 h-14 rounded-full bg-red-50 border border-[#990000]/20 flex items-center justify-center text-xl font-bold text-[#990000] shrink-0 shadow-inner">
+              {avatarInitial}
             </div>
-
-            {/* Quick Share / Copy Bar */}
-            <div className="flex items-center gap-2 self-stretch sm:self-auto justify-end">
-              <button
-                onClick={handleShare}
-                className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Share Profile"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied' : 'Share'}</span>
-              </button>
-
-              <button
-                onClick={handleDownloadQr}
-                className="px-3 py-1.5 bg-[#990000] hover:bg-[#7a0000] text-white text-xs font-semibold rounded flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Download QR Code"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>QR Code</span>
-              </button>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+                {teacherName}
+              </h1>
+              <p className="text-xs text-[#990000] font-semibold">{designation}</p>
+              <p className="text-[11px] text-slate-500">{departmentName}</p>
             </div>
           </div>
 
@@ -222,10 +224,10 @@ export const PublicTeacherProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {/* 2-Column Details Grid */}
+        {/* 2-Column Details Grid: On mobile (phone), Contact Card appears first! */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-          {/* Main Details (8 of 12 cols) */}
-          <div className="md:col-span-8 space-y-4">
+          {/* Main Details (8 of 12 cols): On mobile order-2, on desktop order-1 */}
+          <div className="order-2 md:order-1 md:col-span-8 space-y-4">
             {/* Consultation Schedule Box */}
             <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs space-y-2">
               <div className="flex items-center gap-1.5 text-[#990000] font-bold text-xs uppercase font-mono">
@@ -269,18 +271,61 @@ export const PublicTeacherProfilePage: React.FC = () => {
                 </p>
               </div>
             )}
+
+            {/* QR Code Box (Mobile view: at bottom) */}
+            <div className="block md:hidden bg-white border border-slate-200 rounded-lg p-4 shadow-2xs text-center space-y-3">
+              <h3 className="text-xs font-bold text-slate-800 uppercase font-mono">
+                Scan Profile QR
+              </h3>
+
+              <div className="flex justify-center p-2 bg-white rounded border border-slate-200 shadow-2xs inline-block mx-auto">
+                <QRCodeCanvas
+                  value={currentUrl}
+                  size={120}
+                  level="M"
+                  marginSize={1}
+                />
+              </div>
+
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleDownloadQr}
+                  className="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Download</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="px-2.5 py-1 text-[11px] font-semibold bg-[#990000] hover:bg-[#7a0000] text-white rounded transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                  <Share2 className="w-3 h-3" />
+                  <span>Share</span>
+                </button>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100">
+                <p className="text-[10px] font-mono text-slate-400 truncate select-all" title={currentUrl}>
+                  {currentUrl}
+                </p>
+              </div>
+            </div>
           </div>
 
-          {/* Right Sidebar (4 of 12 cols): Contacts & QR Code */}
-          <div className="md:col-span-4 space-y-4">
+          {/* Right Sidebar (4 of 12 cols): On mobile order-1 (Contact Details comes FIRST!) */}
+          <div className="order-1 md:order-2 md:col-span-4 space-y-4">
             {/* Contact Card */}
             <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs space-y-3">
-              <h3 className="text-xs font-bold text-slate-800 uppercase font-mono border-b border-slate-100 pb-2">
-                Direct Contact
+              <h3 className="text-xs font-bold text-slate-800 uppercase font-mono border-b border-slate-100 pb-2 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#990000]" />
+                <span>Direct Contact</span>
               </h3>
 
               <div className="space-y-2 text-xs">
-                <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-mono uppercase">Official Email</span>
                   <a
                     href={`mailto:${email}`}
@@ -290,22 +335,22 @@ export const PublicTeacherProfilePage: React.FC = () => {
                   </a>
                 </div>
 
-                <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-mono uppercase">Hotline / Phone</span>
                   <a href={`tel:${phone}`} className="font-medium text-slate-800 hover:text-[#990000]">
                     {phone}
                   </a>
                 </div>
 
-                <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                <div className="p-2.5 rounded bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-mono uppercase">Office Chamber</span>
                   <span className="font-medium text-slate-800 block">{roomNumber}</span>
                 </div>
               </div>
             </div>
 
-            {/* QR Code Box */}
-            <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs text-center space-y-3">
+            {/* QR Code Box (Desktop view: inside sidebar) */}
+            <div className="hidden md:block bg-white border border-slate-200 rounded-lg p-4 shadow-2xs text-center space-y-3">
               <h3 className="text-xs font-bold text-slate-800 uppercase font-mono">
                 Scan Profile QR
               </h3>

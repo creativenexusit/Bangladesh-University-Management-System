@@ -33,7 +33,7 @@ export const CampusSubpageWrapper: React.FC<CampusSubpageWrapperProps> = ({
     if (tab === 'home') navigate('/');
     else if (tab === 'routine') {
       if (currentRole === 'teacher') {
-        navigate('/routine?mine=true');
+        navigate('/teacher/routine');
       } else {
         navigate(getStudentRoutineUrl());
       }

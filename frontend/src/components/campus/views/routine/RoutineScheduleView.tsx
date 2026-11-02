@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Calendar, Database } from 'lucide-react';
+import { ArrowLeft, Calendar, Database, Clock } from 'lucide-react';
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
 } from '../../../../features/infrastructure/infrastructureApi';
-import { useGetDepartmentSpreadsheetQuery } from '../../../../features/routine/routineApi';
-import { CAMPUS_DEPARTMENTS, RoutineClassItem, makeSections } from '../../data/routineDirectoryData';
+import {
+  useGetDepartmentSpreadsheetQuery,
+  useGetAllRoutinesQuery,
+} from '../../../../features/routine/routineApi';
+import { getAdminClassRoutines } from '../../../../features/admin/adminEntityStore';
+import { CAMPUS_DEPARTMENTS, RoutineClassItem } from '../../data/routineDirectoryData';
 
 interface RoutineScheduleViewProps {
   deptCode: string;
@@ -63,9 +67,12 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
 
   // 3. Query Routine Spreadsheet
   const deptMongoId = activeDept.mongoId || '';
-  const { data: dbSpreadsheetData, isLoading } = useGetDepartmentSpreadsheetQuery(deptMongoId, {
-    skip: !deptMongoId || !batchNumber,
+  const { data: dbSpreadsheetData, isLoading: isSpreadsheetLoading } = useGetDepartmentSpreadsheetQuery(deptMongoId || activeDept.code, {
+    skip: !activeDept.code || !batchNumber,
   });
+  const { data: allRoutinesData, isLoading: isAllRoutinesLoading } = useGetAllRoutinesQuery({ deptCode: activeDept.code });
+
+  const isLoading = isSpreadsheetLoading && isAllRoutinesLoading;
 
   // 4. Available sections for this batch
   const availableSections = useMemo<string[]>(() => {
@@ -97,38 +104,47 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
     return [currentSection || 'A'];
   }, [activeDept, batchNumber, currentSection, dbBatchesData]);
 
-  // 5. Match routine slots from DB
+  // 5. Match routine slots from Real Backend DB & Admin Store
   const backendMatchingSlots = useMemo(() => {
-    if (!dbSpreadsheetData?.routines || !Array.isArray(dbSpreadsheetData.routines)) {
+    const map = new Map<string, any>();
+    (allRoutinesData?.routines || []).forEach((r: any) => map.set(r._id || r.id, r));
+    (dbSpreadsheetData?.routines || []).forEach((r: any) => map.set(r._id || r.id, r));
+    getAdminClassRoutines().forEach((r: any) => {
+      if (!map.has(r.id) && !map.has(r._id)) {
+        map.set(r.id || r._id, r);
+      }
+    });
+    const sourceList = Array.from(map.values());
+
+    if (!sourceList || !Array.isArray(sourceList)) {
       return [];
     }
 
-    const cleanBatchStr = `${batchNumber}`;
-    return dbSpreadsheetData.routines.filter((slot: any) => {
-      const slotBatchCode = (slot.batchId?.batchCode || '').toString().toLowerCase().replace(/\D/g, '');
-      const slotBatchName = (slot.batchId?.batchName || '').toString().toLowerCase();
+    const cleanBatchStr = `${batchNumber}`.toLowerCase().replace(/\D/g, '');
+    const cleanSection = (currentSection || 'A').toUpperCase();
+
+    return sourceList.filter((slot: any) => {
+      const slotDept = (slot.deptCode || slot.departmentId?.shortCode || slot.department || '').toString().toUpperCase();
+      const targetDept = (activeDept.code || deptCode || 'CSE').toUpperCase();
+      const deptMatches = !slotDept || slotDept === targetDept || slotDept.includes(targetDept) || targetDept.includes(slotDept);
+
+      const slotBatchCode = (slot.batch || slot.batchId?.batchCode || slot.batchId?.batchName || slot.batchId || '').toString().toLowerCase().replace(/\D/g, '');
+      const slotBatchName = (slot.batchName || slot.batchId?.batchName || '').toString().toLowerCase();
       const batchMatches =
         slotBatchCode === cleanBatchStr ||
         slotBatchName.includes(cleanBatchStr) ||
         !cleanBatchStr;
 
-      const slotSec = (slot.section || '').toUpperCase();
-      const secMatches = slotSec === currentSection || slotSec === 'ALL' || !currentSection;
+      const slotSec = (slot.section || slot.currentSection || '').toString().trim().toUpperCase();
+      const secMatches = !slotSec || slotSec === cleanSection || slotSec === 'ALL' || !cleanSection;
 
-      return batchMatches && secMatches;
+      return deptMatches && batchMatches && secMatches;
     });
-  }, [dbSpreadsheetData, batchNumber, currentSection]);
+  }, [allRoutinesData, dbSpreadsheetData, batchNumber, currentSection, activeDept, deptCode]);
 
   const isRealData = backendMatchingSlots.length > 0;
 
-  // 6. Fallback data if DB has no routines yet
-  const fallbackSchedule = useMemo(() => {
-    const fallbackSections = makeSections(activeDept.code, batchNumber || 68);
-    const matched = fallbackSections.find((s) => s.id.toUpperCase() === currentSection);
-    return (matched || fallbackSections[0])?.routinesByDay || {};
-  }, [activeDept.code, batchNumber, currentSection]);
-
-  // 7. Group Slots by Day
+  // 6. Group Real Slots by Day (Strictly Real Data - No Mock/Demo Data)
   const slotsByDay: Record<string, RoutineClassItem[]> = useMemo(() => {
     const map: Record<string, RoutineClassItem[]> = {
       Saturday: [],
@@ -143,31 +159,34 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
     if (backendMatchingSlots.length > 0) {
       backendMatchingSlots.forEach((slot: any) => {
         const day = slot.dayOfWeek || 'Sunday';
-        const course = slot.courseAssignmentId?.courseId;
-        const teacher = slot.courseAssignmentId?.teacherId;
-        const room = slot.roomId;
+        const code = slot.courseCode || slot.courseAssignmentId?.courseId?.code || 'CLASS';
+        const title = slot.courseTitle || slot.courseAssignmentId?.courseId?.title || 'Course Lecture';
+        const type = ((slot.type || slot.courseAssignmentId?.courseId?.type || title || 'THEORY').toUpperCase().includes('LAB')) ? 'Lab' : 'Theory';
+        const room = slot.roomCode || slot.roomId?.roomNumber || 'Room TBA';
+        const building = slot.floor ? `Academic Complex (${slot.floor})` : (slot.roomId?.buildingName || 'Academic Complex');
+        const teacher = slot.teacherName || slot.courseAssignmentId?.teacherId?.userId?.name || 'Faculty Member';
+        const teacherInitials = slot.teacherCode || slot.courseAssignmentId?.teacherId?.initials || 'FAC';
 
         const item: RoutineClassItem = {
           time: `${slot.startTime} - ${slot.endTime}`,
-          code: course?.code || 'CLASS',
-          title: course?.title || 'Course Lecture',
-          type: (course?.type || 'THEORY').toUpperCase().includes('LAB') ? 'Lab' : 'Theory',
-          room: room?.roomNumber ? `${room.roomNumber}` : 'Room TBA',
-          building: room?.buildingName || 'Academic Complex',
-          teacher: teacher?.userId?.name || 'Faculty Member',
-          teacherInitials: teacher?.initials || 'FAC',
-          credits: course?.credits || 3.0,
+          code,
+          title,
+          type: type as any,
+          room,
+          building,
+          teacher,
+          teacherInitials,
+          credits: slot.courseAssignmentId?.courseId?.credits || 3.0,
           status: 'Upcoming',
         };
 
         if (!map[day]) map[day] = [];
         map[day].push(item);
       });
-      return map;
     }
 
-    return fallbackSchedule;
-  }, [backendMatchingSlots, fallbackSchedule]);
+    return map;
+  }, [backendMatchingSlots]);
 
   const todayName = useMemo(() => {
     return new Date().toLocaleDateString('en-US', { weekday: 'long' });
@@ -191,12 +210,24 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  // Auto-set today as default day
+  // Auto-set selected day: prefer today if today has classes, otherwise first day with classes
   useEffect(() => {
-    if (DAY_TABS.some((d) => d.full === todayName)) {
+    if (backendMatchingSlots.length > 0) {
+      const todayClasses = (slotsByDay[todayName] || []).length;
+      if (todayClasses > 0) {
+        setSelectedDay(todayName);
+      } else {
+        const firstDayWithClasses = DAY_TABS.find((d) => (slotsByDay[d.full] || []).length > 0);
+        if (firstDayWithClasses) {
+          setSelectedDay(firstDayWithClasses.full);
+        } else if (DAY_TABS.some((d) => d.full === todayName)) {
+          setSelectedDay(todayName);
+        }
+      }
+    } else if (DAY_TABS.some((d) => d.full === todayName)) {
       setSelectedDay(todayName);
     }
-  }, [todayName]);
+  }, [backendMatchingSlots, todayName, slotsByDay]);
 
   const currentDaySlots = slotsByDay[selectedDay] || [];
 
@@ -218,14 +249,10 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
           </h1>
         </div>
 
-        {isRealData ? (
-          <span className="inline-flex items-center gap-1 text-[13px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-            <Database className="w-3 h-3 text-emerald-600" />
+        {isRealData && (
+          <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            <Database className="w-3.5 h-3.5 text-emerald-600" />
             Routine
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-            Demo Routine
           </span>
         )}
       </div>
@@ -296,11 +323,25 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
           <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
             Loading schedule from database...
           </div>
+        ) : !isRealData ? (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3 shadow-2xs">
+            <div className="w-14 h-14 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
+              <Calendar className="w-7 h-7" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-slate-800">Routine Not Found</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                No class routine has been published for {activeDept.code} Batch {batchNumber} (Section {currentSection}) yet.
+              </p>
+            </div>
+          </div>
         ) : currentDaySlots.length === 0 ? (
-          <div className="bg-white rounded-xl p-10 border border-slate-200 text-center space-y-2">
-            <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-xs font-bold text-slate-700">No classes scheduled on {selectedDay}</p>
-            <p className="text-[11px] text-slate-400">Enjoy your study time or weekend!</p>
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-2 shadow-2xs">
+            <div className="w-12 h-12 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
+              <Clock className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-800">No classes scheduled on {selectedDay}</h3>
+            <p className="text-xs text-slate-500">Enjoy your study time or weekend!</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5">

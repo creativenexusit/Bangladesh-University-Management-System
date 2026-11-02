@@ -9,6 +9,8 @@ import { requireRoles } from '../../middlewares/roleCheck.js';
 const router = Router();
 
 // ─── Class Routine (In-App Spreadsheet) ───────────────────────────────────────
+router.get('/all', RoutineController.getAllRoutines);
+
 router.post(
   '/slot',
   authenticate,
@@ -16,9 +18,16 @@ router.post(
   RoutineController.updateRoutineSlot
 );
 
+router.delete(
+  '/slot/:id',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  RoutineController.deleteRoutineSlot
+);
+
 router.get('/spreadsheet/:departmentId', RoutineController.getDepartmentSpreadsheet);
-router.get('/student-schedule', authenticate, RoutineController.getStudentRoutine);
-router.get('/teacher-schedule/:teacherProfileId', authenticate, RoutineController.getTeacherSchedule);
+router.get('/student-schedule', RoutineController.getStudentRoutine);
+router.get('/teacher-schedule/:teacherProfileId', RoutineController.getTeacherSchedule);
 router.post('/upload-excel', authenticate, requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'), RoutineController.validateAndUploadExcel);
 
 // ─── Empty Classroom Matrix & Push ───────────────────────────────────────────

@@ -7,6 +7,13 @@ export interface IStudentCourseRecord {
   maxMarks?: Record<string, number>;
 }
 
+export interface ICourseNotice {
+  id: string;
+  text: string;
+  date?: string;
+  createdAt?: string;
+}
+
 export interface ICourseAttendanceSheet extends Document {
   courseAssignmentId?: mongoose.Types.ObjectId;
   deptCode: string;
@@ -16,10 +23,22 @@ export interface ICourseAttendanceSheet extends Document {
   lectureDates: string[];
   records: Record<string, IStudentCourseRecord>;
   maxMarksMap: Record<string, number>;
+  activeAssessmentIds: string[];
+  notices: ICourseNotice[];
   lastUpdatedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const courseNoticeSchema = new Schema<ICourseNotice>(
+  {
+    id: { type: String, required: true },
+    text: { type: String, required: true },
+    date: { type: String },
+    createdAt: { type: String },
+  },
+  { _id: false }
+);
 
 const courseAttendanceSheetSchema = new Schema<ICourseAttendanceSheet>(
   {
@@ -68,6 +87,14 @@ const courseAttendanceSheetSchema = new Schema<ICourseAttendanceSheet>(
       type: Schema.Types.Mixed,
       default: {},
     },
+    activeAssessmentIds: {
+      type: [String],
+      default: ['ct1'],
+    },
+    notices: {
+      type: [courseNoticeSchema],
+      default: [],
+    },
     lastUpdatedBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
@@ -86,4 +113,3 @@ export const CourseAttendanceSheet = mongoose.model<ICourseAttendanceSheet>(
   'CourseAttendanceSheet',
   courseAttendanceSheetSchema
 );
-

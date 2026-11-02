@@ -92,6 +92,8 @@ export class AttendanceController {
             lectureDates: [],
             records: {},
             maxMarksMap: {},
+            activeAssessmentIds: ['ct1'],
+            notices: [],
           },
         });
         return;
@@ -130,6 +132,8 @@ export class AttendanceController {
         lectureDates = [],
         records = {},
         maxMarksMap = {},
+        activeAssessmentIds = ['ct1'],
+        notices = [],
       } = req.body;
 
       const cleanDept = String(deptCode || 'CSE').trim().toUpperCase();
@@ -163,6 +167,8 @@ export class AttendanceController {
         lectureDates: finalLectureDates,
         records: typeof records === 'object' ? records : {},
         maxMarksMap: typeof maxMarksMap === 'object' ? maxMarksMap : {},
+        activeAssessmentIds: Array.isArray(activeAssessmentIds) ? activeAssessmentIds : ['ct1'],
+        notices: Array.isArray(notices) ? notices : [],
         lastUpdatedBy: req.user?._id,
       };
 
@@ -248,6 +254,8 @@ export class AttendanceController {
           dates: [],
           studentRecord: null,
           maxMarksMap: {},
+          activeAssessmentIds: ['ct1'],
+          notices: [],
         });
         return;
       }
@@ -285,6 +293,8 @@ export class AttendanceController {
         dates: consolidatedDates,
         studentRecord,
         maxMarksMap: sheet.maxMarksMap || {},
+        activeAssessmentIds: (sheet as any).activeAssessmentIds || ['ct1'],
+        notices: (sheet as any).notices || [],
       });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -341,6 +351,8 @@ export class AttendanceController {
           dates: Array.from(dateSet).sort(),
           studentRecord,
           maxMarksMap: sheet.maxMarksMap || {},
+          activeAssessmentIds: (sheet as any).activeAssessmentIds || ['ct1'],
+          notices: (sheet as any).notices || [],
         };
 
         courseMap[code] = item;

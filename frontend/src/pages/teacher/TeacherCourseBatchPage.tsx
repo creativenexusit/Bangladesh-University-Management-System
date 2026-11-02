@@ -9,6 +9,10 @@ import {
   RefreshCw,
   Users,
   Award,
+  Bell,
+  Edit2,
+  Trash2,
+  Plus,
   X,
   ChevronLeft,
   ChevronRight,
@@ -36,13 +40,14 @@ import { useGetStudentsQuery } from '../../features/identity/identityApi';
 import {
   useGetCourseAttendanceSheetQuery,
   useSaveCourseAttendanceSheetMutation,
+  CourseNoticeItem,
 } from '../../features/attendance/attendanceApi';
 import { BrandDatePicker, getTodayDateString } from './components/BrandDatePicker';
+import { TeacherStudentDetailView } from './components/TeacherStudentDetailView';
 import {
-  TeacherStudentDetailView,
   COURSE_TERM_ASSESSMENTS,
   getStudentAssessmentMark,
-} from './components/TeacherStudentDetailView';
+} from './components/courseAssessmentConstants';
 import { TeacherBatchAttendancePage } from './components/TeacherBatchAttendancePage';
 import { TeacherAddStudentModal } from './components/TeacherAddStudentModal';
 
@@ -294,8 +299,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
     return `${courseCode} Course`;
   }, [courseCode, teacherAssignmentsData, deptAssignmentsData, teacherDeptCode]);
 
-  // Tab State: 'attendance' | 'marks' | 'sheet'
-  const [activeTab, setActiveTab] = useState<'attendance' | 'marks' | 'sheet'>('attendance');
+  // Tab State: 'attendance' | 'marks' | 'notices' | 'sheet'
+  const [activeTab, setActiveTab] = useState<'attendance' | 'marks' | 'notices' | 'sheet'>('attendance');
   // Cloud MongoDB Atlas Sheet Integration
   const { data: cloudSheetData } = useGetCourseAttendanceSheetQuery({
     deptCode: teacherDeptCode,
@@ -381,6 +386,48 @@ export const TeacherCourseBatchPage: React.FC = () => {
     } catch {}
     return map;
   });
+
+  // Active Assessment Ids (Controlled via teacher switches: CT1, Assignment, Mid, etc.)
+  const activeAsgKey = `dailycampus_active_asg_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
+  const [activeAssessmentIds, setActiveAssessmentIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(activeAsgKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return ['ct1'];
+  });
+
+  useEffect(() => {
+    if (cloudSheetData?.sheet?.activeAssessmentIds && Array.isArray(cloudSheetData.sheet.activeAssessmentIds)) {
+      setActiveAssessmentIds(cloudSheetData.sheet.activeAssessmentIds);
+    }
+  }, [cloudSheetData]);
+
+  // Class Notices state (Saved to Cloud MongoDB & LocalStorage)
+  const noticesKey = `dailycampus_notices_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
+  const [notices, setNotices] = useState<CourseNoticeItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(noticesKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    if (cloudSheetData?.sheet?.notices && Array.isArray(cloudSheetData.sheet.notices)) {
+      setNotices(cloudSheetData.sheet.notices);
+    }
+  }, [cloudSheetData]);
+
+  const [newNoticeText, setNewNoticeText] = useState('');
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+  const [editingNoticeText, setEditingNoticeText] = useState('');
 
   const activeTermAssessments = useMemo(() => {
     return COURSE_TERM_ASSESSMENTS.filter(a => a.term === assessmentTerm);
@@ -574,11 +621,76 @@ export const TeacherCourseBatchPage: React.FC = () => {
     }
   };
 
+  const handleToggleAssessmentActive = (asgId: string) => {
+    setActiveAssessmentIds(prev => {
+      const next = prev.includes(asgId)
+        ? prev.filter(id => id !== asgId)
+        : [...prev, asgId];
+      try {
+        localStorage.setItem(activeAsgKey, JSON.stringify(next));
+      } catch {}
+      saveRecordsToStorage(students, undefined, undefined, next);
+      return next;
+    });
+  };
+
+  const handleAddNotice = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = newNoticeText.trim();
+    if (!trimmed) return;
+
+    const newNotice: CourseNoticeItem = {
+      id: Date.now().toString(),
+      text: trimmed,
+      date: TODAY_STR,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextNotices = [newNotice, ...notices];
+    setNotices(nextNotices);
+    setNewNoticeText('');
+    try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch {}
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
+  const handleStartEditNotice = (n: CourseNoticeItem) => {
+    setEditingNoticeId(n.id);
+    setEditingNoticeText(n.text);
+  };
+
+  const handleSaveEditNotice = (id: string) => {
+    const trimmed = editingNoticeText.trim();
+    if (!trimmed) return;
+
+    const nextNotices = notices.map(n => n.id === id ? { ...n, text: trimmed } : n);
+    setNotices(nextNotices);
+    setEditingNoticeId(null);
+    setEditingNoticeText('');
+    try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch {}
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
+  const handleDeleteNotice = (id: string) => {
+    const nextNotices = notices.filter(n => n.id !== id);
+    setNotices(nextNotices);
+    if (editingNoticeId === id) setEditingNoticeId(null);
+    try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch {}
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
   // Persist teacher marks & attendance changes to Database and local storage
   const saveRecordsToStorage = (
     list: ClassStudentItem[],
     overrideDates?: string[],
-    overrideMaxMarks?: Record<string, number>
+    overrideMaxMarks?: Record<string, number>,
+    overrideActiveAsg?: string[],
+    overrideNotices?: CourseNoticeItem[]
   ) => {
     try {
       let datesToSave: string[];
@@ -601,6 +713,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       setClassDates(datesToSave);
 
       const maxToSave = overrideMaxMarks || maxMarksMap;
+      const activeToSave = overrideActiveAsg || activeAssessmentIds;
       const recordMap: Record<string, any> = {};
       list.forEach(s => {
         recordMap[s.id] = {
@@ -612,9 +725,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
         recordMap[s.roll] = recordMap[s.id];
       });
 
+      const noticesToSave = overrideNotices !== undefined ? overrideNotices : notices;
       localStorage.setItem(recordsKey, JSON.stringify(recordMap));
       localStorage.setItem(maxMarksKey, JSON.stringify(maxToSave));
       localStorage.setItem(datesKey, JSON.stringify(datesToSave));
+      localStorage.setItem(activeAsgKey, JSON.stringify(activeToSave));
+      localStorage.setItem(noticesKey, JSON.stringify(noticesToSave));
 
       // DIRECT CLOUD MONGODB SAVE
       saveCourseAttendanceSheetMutation({
@@ -625,6 +741,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
         lectureDates: datesToSave,
         records: recordMap,
         maxMarksMap: maxToSave,
+        activeAssessmentIds: activeToSave,
+        notices: noticesToSave,
       })
         .unwrap()
         .then(() => {
@@ -1362,6 +1480,137 @@ export const TeacherCourseBatchPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const renderNoticesView = () => (
+    <div className="bg-white rounded-lg border border-slate-200/90 p-3 sm:p-4 shadow-2xs space-y-4">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-[#990000]">
+            <Bell className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Class Notice Board</h2>
+            <p className="text-[11px] text-slate-500">Post announcements, next exam dates, and to-do reminders for Batch {batch}</p>
+          </div>
+        </div>
+        <span className="text-xs font-mono font-bold bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-slate-700">
+          {notices.length} Notice{notices.length === 1 ? '' : 's'}
+        </span>
+      </div>
+
+      {/* Add Notice Input Form */}
+      <form onSubmit={handleAddNotice} className="flex gap-2">
+        <input
+          type="text"
+          value={newNoticeText}
+          onChange={e => setNewNoticeText(e.target.value)}
+          placeholder="Write notice (e.g. Next CT-1 will be held on Sunday 10 AM, Project submission next week)..."
+          className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white shadow-2xs"
+        />
+        <button
+          type="submit"
+          disabled={!newNoticeText.trim()}
+          className="px-3.5 py-2 rounded-md bg-[#990000] hover:bg-[#7a0000] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post Notice</span>
+        </button>
+      </form>
+
+      {/* Notice List (Latest first) */}
+      {notices.length === 0 ? (
+        <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-lg text-xs text-slate-400 space-y-1">
+          <Bell className="w-6 h-6 text-slate-300 mx-auto mb-1" />
+          <p className="font-semibold text-slate-600">No notices posted yet</p>
+          <p className="text-[11px]">Type above to announce next exam dates, quizzes, or assignments.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {notices.map((n, idx) => {
+            const isEditing = editingNoticeId === n.id;
+            return (
+              <div
+                key={n.id}
+                className={`p-3 rounded-lg border transition-all ${
+                  idx === 0 ? 'bg-red-50/30 border-red-200 shadow-2xs' : 'bg-white border-slate-200'
+                }`}
+              >
+                {isEditing ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={editingNoticeText}
+                      onChange={e => setEditingNoticeText(e.target.value)}
+                      className="flex-1 text-xs bg-white border border-[#990000] rounded px-2.5 py-1.5 text-slate-900 focus:outline-none"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveEditNotice(n.id)}
+                      className="p-1.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                      title="Save"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingNoticeId(null)}
+                      className="p-1.5 rounded bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+                      title="Cancel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {idx === 0 && (
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-[#990000] text-white">
+                            Latest
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono font-semibold text-slate-500">
+                          {n.date || TODAY_STR}
+                        </span>
+                        {n.createdAt && (
+                          <span className="text-[10px] font-mono text-slate-400">
+                            • {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-800 font-medium whitespace-pre-wrap leading-relaxed">
+                        {n.text}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditNotice(n)}
+                        className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        title="Edit Notice"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNotice(n.id)}
+                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Notice"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   // =========================================================================
   // 1. MOBILE PHONE VIEW (< md) — ZERO UNNECESSARY TEXT, THUMB-FRIENDLY
   // =========================================================================
@@ -1422,8 +1671,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-100 rounded-md text-xs font-semibold">
+        {/* Mode Tabs: 4 tabs on a single line */}
+        <div className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap">
           <button
             onClick={() => setActiveTab('attendance')}
             className={`py-1 rounded text-center transition-all cursor-pointer ${
@@ -1442,7 +1691,17 @@ export const TeacherCourseBatchPage: React.FC = () => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Marks
+            Assessment
+          </button>
+          <button
+            onClick={() => setActiveTab('notices')}
+            className={`py-1 rounded text-center transition-all cursor-pointer ${
+              activeTab === 'notices'
+                ? 'bg-white text-[#990000] shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Notice
           </button>
           <button
             onClick={() => {
@@ -1700,7 +1959,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: MARKS (Mobile) */}
+      {/* TAB: NOTICES (Mobile) */}
+      {activeTab === 'notices' && (
+        renderNoticesView()
+      )}
+
+      {/* TAB 2: ASSESSMENT (Mobile) */}
       {activeTab === 'marks' && (
         <div className="space-y-2.5">
           {/* Assessment Selector: Mid Term & Final Term */}
@@ -1754,16 +2018,36 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
             {/* Assessment Config & Metrics Row (Editable Max Marks + Stats matching Desktop) */}
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs font-mono flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 font-sans text-xs">Max Marks:</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={activeAssessment.maxMarks}
-                  onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
-                  className="w-13 text-center font-bold bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none focus:border-[#990000] focus:ring-1 focus:ring-[#990000] shadow-2xs"
-                />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleAssessmentActive(activeAssessment.id)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer transition-all ${
+                    activeAssessmentIds.includes(activeAssessment.id)
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : 'bg-slate-200 text-slate-600 border border-slate-300'
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${activeAssessmentIds.includes(activeAssessment.id) ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                  <span>{activeAssessmentIds.includes(activeAssessment.id) ? 'Active' : 'Off'}</span>
+                </button>
+
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 font-sans text-xs">Max:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    disabled={!activeAssessmentIds.includes(activeAssessment.id)}
+                    value={activeAssessment.maxMarks}
+                    onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
+                    className={`w-13 text-center font-bold rounded px-1.5 py-0.5 text-xs ${
+                      activeAssessmentIds.includes(activeAssessment.id)
+                        ? 'bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000]'
+                        : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                    }`}
+                  />
+                </div>
               </div>
 
               <div className="h-4 w-px bg-slate-300" />
@@ -1814,10 +2098,19 @@ export const TeacherCourseBatchPage: React.FC = () => {
                         type="number"
                         min={0}
                         max={activeAssessment.maxMarks}
+                        disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                         value={currentMark}
-                        onChange={e => handleUpdateMarks(s.id, parseFloat(e.target.value) || 0)}
+                        placeholder={activeAssessmentIds.includes(activeAssessment.id) ? '' : 'Off'}
+                        onChange={e => {
+                          if (!activeAssessmentIds.includes(activeAssessment.id)) return;
+                          handleUpdateMarks(s.id, parseFloat(e.target.value) || 0);
+                        }}
                         onClick={e => e.stopPropagation()}
-                        className="w-14 text-center font-mono font-bold text-xs text-slate-900 bg-slate-50 border border-slate-300 rounded px-1.5 py-1 focus:outline-none focus:border-[#990000] focus:bg-white"
+                        className={`w-14 text-center font-mono font-bold text-xs rounded px-1.5 py-1 ${
+                          activeAssessmentIds.includes(activeAssessment.id)
+                            ? 'text-slate-900 bg-slate-50 border border-slate-300 focus:outline-none focus:border-[#990000] focus:bg-white'
+                            : 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed opacity-60'
+                        }`}
                       />
                       <span className="font-mono text-xs text-slate-400">
                         / {activeAssessment.maxMarks}
@@ -1926,7 +2219,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
           <div className="flex items-center gap-2">
             {/* Mode Switcher Tabs */}
-            <div className="bg-slate-100 p-0.5 rounded border border-slate-200 flex items-center text-xs font-bold">
+            <div className="bg-slate-100 p-0.5 rounded border border-slate-200 flex items-center text-xs font-bold whitespace-nowrap">
               <button
                 onClick={() => setActiveTab('attendance')}
                 className={`px-3 py-1.5 rounded transition-all cursor-pointer ${
@@ -1945,7 +2238,22 @@ export const TeacherCourseBatchPage: React.FC = () => {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Assessment Marks
+                Assessment
+              </button>
+              <button
+                onClick={() => setActiveTab('notices')}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer inline-flex items-center gap-1 ${
+                  activeTab === 'notices'
+                    ? 'bg-[#990000] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>Notice</span>
+                {notices.length > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-white/20 text-[10px] flex items-center justify-center font-mono">
+                    {notices.length}
+                  </span>
+                )}
               </button>
               <button
                 onClick={() => {
@@ -2251,6 +2559,11 @@ export const TeacherCourseBatchPage: React.FC = () => {
         </div>
       )}
 
+      {/* TAB: NOTICES (Desktop) */}
+      {activeTab === 'notices' && (
+        renderNoticesView()
+      )}
+
       {/* TAB 2: MARKS TABLE (Desktop) */}
       {activeTab === 'marks' && (
         <div className="bg-white border border-slate-200 rounded shadow-2xs overflow-hidden">
@@ -2306,15 +2619,35 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
             {/* Assessment Config & Metrics */}
             <div className="flex items-center gap-3 text-xs font-mono">
+              {/* Active Toggle Switch */}
+              <button
+                type="button"
+                onClick={() => handleToggleAssessmentActive(activeAssessment.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all ${
+                  activeAssessmentIds.includes(activeAssessment.id)
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs hover:bg-emerald-200'
+                    : 'bg-slate-200 text-slate-600 border border-slate-300 hover:bg-slate-300'
+                }`}
+                title={activeAssessmentIds.includes(activeAssessment.id) ? 'Assessment is active. Click to disable.' : 'Assessment is disabled. Click to activate.'}
+              >
+                <span className={`w-2 h-2 rounded-full ${activeAssessmentIds.includes(activeAssessment.id) ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                <span>{activeAssessmentIds.includes(activeAssessment.id) ? 'Active Assessment' : 'Inactive (Off)'}</span>
+              </button>
+
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 font-sans">Max Marks:</span>
                 <input
                   type="number"
                   min={1}
                   max={500}
+                  disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                   value={activeAssessment.maxMarks}
                   onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
-                  className="w-14 text-center font-bold bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none focus:border-[#990000]"
+                  className={`w-14 text-center font-bold rounded px-1.5 py-0.5 text-xs ${
+                    activeAssessmentIds.includes(activeAssessment.id)
+                      ? 'bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000]'
+                      : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
                 />
               </div>
 
@@ -2371,10 +2704,20 @@ export const TeacherCourseBatchPage: React.FC = () => {
                               type="number"
                               min={0}
                               max={activeAssessment.maxMarks}
+                              disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                               value={mark}
-                              onChange={e => handleUpdateMarks(s.id, parseFloat(e.target.value) || 0)}
+                              placeholder={activeAssessmentIds.includes(activeAssessment.id) ? '' : 'Off'}
+                              onChange={e => {
+                                if (!activeAssessmentIds.includes(activeAssessment.id)) return;
+                                handleUpdateMarks(s.id, parseFloat(e.target.value) || 0);
+                              }}
                               onClick={e => e.stopPropagation()}
-                              className="w-16 text-center font-mono font-bold text-xs bg-slate-50 border border-slate-300 rounded px-2 py-1 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white"
+                              className={`w-16 text-center font-mono font-bold text-xs rounded px-2 py-1 ${
+                                activeAssessmentIds.includes(activeAssessment.id)
+                                  ? 'bg-slate-50 border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white'
+                                  : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                              }`}
+                              title={!activeAssessmentIds.includes(activeAssessment.id) ? 'Assessment is inactive' : undefined}
                             />
                             <span className="font-mono text-slate-400">/ {activeAssessment.maxMarks}</span>
                           </div>
@@ -2507,6 +2850,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
             batch={batch}
             section={section}
             maxMarksMap={maxMarksMap}
+            activeAssessmentIds={activeAssessmentIds}
+            onToggleAssessmentActive={handleToggleAssessmentActive}
             onUpdateAttendance={handleToggleAttendanceForStudentDate}
             onUpdateAssessmentMarks={handleUpdateAnyStudentAssessmentMark}
             onUpdateMaxMarks={handleUpdateMaxMarksForAssessment}
@@ -2538,6 +2883,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
             teacherDeptCode={teacherDeptCode}
             classDates={classDates}
             maxMarksMap={maxMarksMap}
+            activeAssessmentIds={activeAssessmentIds}
+            onToggleAssessmentActive={handleToggleAssessmentActive}
             onUpdateAttendance={handleUpdateStudentAttendanceForDate}
             onUpdateBatchAttendance={handleToggleAttendanceForStudentDate}
             onUpdateAssessmentMarks={handleUpdateStudentAssessmentMarks}

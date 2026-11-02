@@ -19,11 +19,27 @@ export interface AttendanceSession {
   syncStatus: 'SYNCED' | 'PENDING_REVIEW';
 }
 
+export type AssessmentType =
+  | 'CT-1'
+  | 'CT-2'
+  | 'ASSIGNMENT-1'
+  | 'ASSIGNMENT-2'
+  | 'PRESENTATION-1'
+  | 'PRESENTATION-2'
+  | 'QUIZ-1'
+  | 'QUIZ-2'
+  | 'CLASS_PERFORMANCE-1'
+  | 'CLASS_PERFORMANCE-2'
+  | 'VIVA-1'
+  | 'VIVA-2'
+  | 'MIDTERM'
+  | 'FINAL';
+
 export interface Assessment {
   _id: string;
   courseAssignmentId: string;
   title: string;
-  type: 'CT-1' | 'CT-2' | 'CT-3' | 'ASSIGNMENT' | 'QUIZ' | 'MIDTERM' | 'FINAL';
+  type: AssessmentType;
   totalMarks: number;
   weightage: number;
   date: string;
@@ -45,6 +61,13 @@ export interface RecordMarksPayload {
   marks: Array<{ studentId: string; marksObtained: number; isAbsent?: boolean }>;
 }
 
+export interface CourseNoticeItem {
+  id: string;
+  text: string;
+  date?: string;
+  createdAt?: string;
+}
+
 export interface CourseSheetPayload {
   deptCode: string;
   courseCode: string;
@@ -54,6 +77,8 @@ export interface CourseSheetPayload {
   lectureDates: string[];
   records: Record<string, any>;
   maxMarksMap: Record<string, number>;
+  activeAssessmentIds?: string[];
+  notices?: CourseNoticeItem[];
 }
 
 export interface CourseSheetResponse {
@@ -68,6 +93,8 @@ export interface CourseSheetResponse {
     lectureDates: string[];
     records: Record<string, any>;
     maxMarksMap: Record<string, number>;
+    activeAssessmentIds?: string[];
+    notices?: CourseNoticeItem[];
   };
 }
 
@@ -77,6 +104,8 @@ export interface StudentSheetResponse {
   dates: string[];
   studentRecord: any;
   maxMarksMap: Record<string, number>;
+  activeAssessmentIds?: string[];
+  notices?: CourseNoticeItem[];
 }
 
 // ─── API Slice ─────────────────────────────────────────────────────────────────

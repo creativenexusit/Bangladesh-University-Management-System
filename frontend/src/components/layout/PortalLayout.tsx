@@ -82,7 +82,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   const handleBottomTabChange = (tab: 'home' | 'routine' | 'course' | 'notice' | 'profile') => {
     if (tab === 'home') navigate('/');
     else if (tab === 'routine') {
-      if (user?.role === 'TEACHER') navigate('/routine?mine=true');
+      if (user?.role === 'TEACHER') navigate('/teacher/routine');
       else navigate(getStudentRoutineUrl());
     } else if (tab === 'course') {
       if (user?.role === 'TEACHER') navigate('/teacher/courses');

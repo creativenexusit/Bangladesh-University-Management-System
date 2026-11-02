@@ -23,7 +23,11 @@ import {
   getTeacherWeeklySchedule,
 } from '../../data/teacherRoutineData';
 import { useGetDepartmentsQuery } from '../../../../features/infrastructure/infrastructureApi';
-import { useGetDepartmentSpreadsheetQuery } from '../../../../features/routine/routineApi';
+import {
+  useGetDepartmentSpreadsheetQuery,
+  useGetAllRoutinesQuery,
+} from '../../../../features/routine/routineApi';
+import { getAdminClassRoutines } from '../../../../features/admin/adminEntityStore';
 
 export interface TeacherScheduleSlot {
   id: string;
@@ -139,19 +143,26 @@ export const TeacherClassRoutine: React.FC<TeacherClassRoutineProps> = ({
   }, [dbDeptsData]);
 
   const { data: dbSpreadsheetData, isLoading: isRoutinesLoading } =
-    useGetDepartmentSpreadsheetQuery(cseDeptMongoId, {
-      skip: !cseDeptMongoId,
-    });
+    useGetDepartmentSpreadsheetQuery(cseDeptMongoId || 'CSE');
+  const { data: allRoutinesData } = useGetAllRoutinesQuery();
 
   // 3. Weekly schedule from database or faculty directory
   const weeklySchedule = useMemo<Record<string, TeacherScheduleSlot[]>>(() => {
-    // If database has routines for this teacher:
-    if (dbSpreadsheetData?.routines && Array.isArray(dbSpreadsheetData.routines)) {
-      const teacherSlots = dbSpreadsheetData.routines.filter((slot: any) => {
-        const tName = slot.courseAssignmentId?.teacherId?.userId?.name || '';
-        const tInitials = slot.courseAssignmentId?.teacherId?.initials || '';
+    let sourceList: any[] = [];
+    if (allRoutinesData?.routines && allRoutinesData.routines.length > 0) {
+      sourceList = allRoutinesData.routines;
+    } else if (dbSpreadsheetData?.routines && dbSpreadsheetData.routines.length > 0) {
+      sourceList = dbSpreadsheetData.routines;
+    } else {
+      sourceList = getAdminClassRoutines();
+    }
+
+    if (sourceList && Array.isArray(sourceList) && sourceList.length > 0) {
+      const teacherSlots = sourceList.filter((slot: any) => {
+        const tName = slot.teacherName || slot.courseAssignmentId?.teacherId?.userId?.name || '';
+        const tInitials = slot.teacherCode || slot.courseAssignmentId?.teacherId?.initials || '';
         const matchName =
-          tName && activeTeacher.name.toLowerCase().includes(tName.toLowerCase());
+          tName && (activeTeacher.name.toLowerCase().includes(tName.toLowerCase()) || tName.toLowerCase().includes(activeTeacher.name.toLowerCase()));
         const matchInitials =
           tInitials &&
           activeTeacher.initials.toUpperCase() === tInitials.toUpperCase();
@@ -166,25 +177,28 @@ export const TeacherClassRoutine: React.FC<TeacherClassRoutineProps> = ({
           Tuesday: [],
           Wednesday: [],
           Thursday: [],
+          Friday: [],
         };
 
         teacherSlots.forEach((slot: any) => {
           const day = slot.dayOfWeek || 'Sunday';
-          const course = slot.courseAssignmentId?.courseId;
-          const room = slot.roomId;
-          const batch = slot.batchId;
+          const courseCode = slot.courseCode || slot.courseAssignmentId?.courseId?.code || 'CLASS';
+          const courseTitle = slot.courseTitle || slot.courseAssignmentId?.courseId?.title || 'Class Routine';
+          const room = slot.roomCode || slot.roomId?.roomNumber || 'Room TBA';
+          const batchCode = slot.batch || slot.batchId?.batchCode || '65';
+          const building = slot.floor ? `Academic Complex (${slot.floor})` : (slot.roomId?.buildingName || 'Academic Complex');
 
           const item: TeacherScheduleSlot = {
-            id: slot._id,
+            id: slot._id || slot.id || `rtn_${Date.now()}`,
             day,
             time: `${slot.startTime} - ${slot.endTime}`,
-            courseCode: course?.code || 'CSE',
-            courseTitle: course?.title || 'Class Routine',
-            credits: course?.credits || 3.0,
-            batch: batch?.batchName || `Batch ${batch?.batchCode || '65'}`,
+            courseCode,
+            courseTitle,
+            credits: slot.courseAssignmentId?.courseId?.credits || 3.0,
+            batch: `Batch ${batchCode}`,
             section: `Section ${slot.section || 'A'}`,
-            room: room?.roomNumber ? `${room.roomNumber}` : 'Room TBA',
-            building: room?.buildingName || 'Academic Complex',
+            room,
+            building,
             status: 'Upcoming',
           };
 

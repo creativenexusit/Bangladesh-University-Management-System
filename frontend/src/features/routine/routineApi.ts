@@ -7,30 +7,53 @@ import { apiSlice } from '../api/apiSlice';
 // ─── Types ─────────────────────────────────────────────────────────────────────
 export interface ClassRoutineSlot {
   _id: string;
-  departmentId: string;
-  batchId: { _id: string; batchName: string; batchCode: string };
+  id?: string;
+  departmentId?: any;
+  deptCode?: string;
+  departmentName?: string;
+  batchId?: any;
+  batch?: string;
   section: string;
-  courseAssignmentId: {
-    _id: string;
-    courseId: { code: string; title: string; type: string };
-    teacherId: { userId: { name: string }; designation: string };
-  };
-  roomId: { _id: string; roomCode: string; title: string };
+  courseAssignmentId?: any;
+  courseCode?: string;
+  courseTitle?: string;
+  teacherId?: any;
+  teacherName?: string;
+  teacherCode?: string;
+  roomId?: any;
+  roomCode?: string;
+  floor?: string;
   dayOfWeek: 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
   startTime: string;
   endTime: string;
-  proxyTeacherId?: string | null;
+  slotId?: string;
+  colorTag?: string;
+  proxyTeacherId?: any;
 }
 
 export interface ClassRoutineUpsertPayload {
-  departmentId: string;
-  batchId: string;
+  id?: string;
+  routineId?: string;
+  departmentId?: string;
+  deptCode?: string;
+  department?: string;
+  batchId?: string;
+  batch: string;
   section: string;
-  courseAssignmentId: string;
-  roomId: string;
+  courseAssignmentId?: string;
+  courseCode: string;
+  courseTitle: string;
+  teacherId?: string;
+  teacherName: string;
+  teacherCode?: string;
+  roomId?: string;
+  roomCode: string;
+  floor?: string;
   dayOfWeek: string;
   startTime: string;
   endTime: string;
+  slotId?: string;
+  colorTag?: string;
   proxyTeacherId?: string | null;
 }
 
@@ -75,6 +98,21 @@ export interface ExamRoutineUpsertPayload {
 export const routineApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     // ── Class Routine ──────────────────────────────────────────────────────────
+    getAllRoutines: builder.query<
+      { routines: ClassRoutineSlot[] },
+      { departmentId?: string; deptCode?: string } | void
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params?.departmentId) qs.set('departmentId', params.departmentId);
+        if (params?.deptCode) qs.set('deptCode', params.deptCode);
+        const q = qs.toString();
+        return `/routine/all${q ? `?${q}` : ''}`;
+      },
+      providesTags: ['Routine'],
+      transformResponse: (res: any) => ({ routines: res.routines ?? res }),
+    }),
+
     getDepartmentSpreadsheet: builder.query<{ routines: ClassRoutineSlot[] }, string>({
       query: (departmentId) => `/routine/spreadsheet/${departmentId}`,
       providesTags: ['Routine'],
@@ -83,10 +121,16 @@ export const routineApi = apiSlice.injectEndpoints({
 
     getStudentClassSchedule: builder.query<
       { routines: ClassRoutineSlot[] },
-      { batchId: string; section?: string }
+      { batchId?: string; batch?: string; deptCode?: string; section?: string }
     >({
-      query: ({ batchId, section = 'A' }) =>
-        `/routine/student-schedule?batchId=${batchId}&section=${section}`,
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params.batchId) qs.set('batchId', params.batchId);
+        if (params.batch) qs.set('batch', params.batch);
+        if (params.deptCode) qs.set('deptCode', params.deptCode);
+        if (params.section) qs.set('section', params.section);
+        return `/routine/student-schedule?${qs.toString()}`;
+      },
       providesTags: ['Routine'],
       transformResponse: (res: any) => ({ routines: res.routines ?? res }),
     }),
@@ -99,6 +143,14 @@ export const routineApi = apiSlice.injectEndpoints({
 
     upsertClassSlot: builder.mutation<{ routine: ClassRoutineSlot }, ClassRoutineUpsertPayload>({
       query: (body) => ({ url: '/routine/slot', method: 'POST', body }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    deleteClassSlot: builder.mutation<{ success: boolean }, string>({
+      query: (id) => ({
+        url: `/routine/slot/${id}`,
+        method: 'DELETE',
+      }),
       invalidatesTags: ['Routine'],
     }),
 
@@ -163,10 +215,12 @@ export const routineApi = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetAllRoutinesQuery,
   useGetDepartmentSpreadsheetQuery,
   useGetStudentClassScheduleQuery,
   useGetTeacherClassScheduleQuery,
   useUpsertClassSlotMutation,
+  useDeleteClassSlotMutation,
   useGetDeptExamScheduleQuery,
   useGetStudentExamScheduleQuery,
   useGetTeacherExamScheduleQuery,
