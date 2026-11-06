@@ -112,19 +112,41 @@ export interface BusDriver {
 }
 
 export interface ExamRoutineUpsertPayload {
-  departmentId: string;
-  batchId: string;
-  section: string;
-  courseAssignmentId: string;
-  roomId: string;
-  examDate: string;
-  startTime: string;
-  endTime: string;
-  examType: 'MIDTERM' | 'FINAL' | 'CT-1' | 'CT-2' | 'CT-3';
-  invigilatorId?: string | null;
-  semesterNumber: number;
+  id?: string;
+  _id?: string;
+  departmentId?: string;
+  departmentCode?: string;
+  deptCode?: string;
+  institution?: string;
+  examTitle?: string;
+  term?: string;
   academicYear?: string;
+  academicSystem?: 'Trimester' | 'Semester';
+  sessionType?: 'Midterm' | 'Final' | 'Special';
+  examType?: 'MIDTERM' | 'FINAL' | 'CT-1' | 'CT-2' | 'CT-3';
+  dayNumber?: string;
+  examDate?: string;
+  examDateStr?: string;
+  dayOfWeek?: string;
+  programType?: string;
+  timeSlot?: string;
+  startTime?: string;
+  endTime?: string;
+  batch?: string;
+  batchId?: string;
+  section?: string;
+  courseCode?: string;
+  courseTitle?: string;
+  roomId?: string;
+  roomCode?: string;
+  invigilatorId?: string | null;
+  invigilator?: string;
+  invigilatorCode?: string;
+  coInvigilators?: string;
+  studentCount?: number;
+  colorTag?: string;
   status?: 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+  semesterNumber?: number;
 }
 
 // ─── API Slice ─────────────────────────────────────────────────────────────────
@@ -188,6 +210,29 @@ export const routineApi = apiSlice.injectEndpoints({
     }),
 
     // ── Exam Routine ───────────────────────────────────────────────────────────
+    getAllExamRoutines: builder.query<
+      { exams: any[] },
+      { deptCode?: string; term?: string; sessionType?: string; batch?: string; status?: string } | void
+    >({
+      query: (params) => {
+        const qs = new URLSearchParams();
+        if (params?.deptCode) qs.set('deptCode', params.deptCode);
+        if (params?.term) qs.set('term', params.term);
+        if (params?.sessionType) qs.set('sessionType', params.sessionType);
+        if (params?.batch) qs.set('batch', params.batch);
+        if (params?.status) qs.set('status', params.status);
+        const query = qs.toString();
+        return `/routine/exam-schedule/all${query ? `?${query}` : ''}`;
+      },
+      providesTags: ['Routine'],
+      transformResponse: (res: any) => ({ exams: res.exams ?? res }),
+    }),
+
+    seedExcelExams: builder.mutation<{ success: boolean; message: string; count: number }, void>({
+      query: () => ({ url: '/routine/exam-schedule/seed-excel', method: 'POST' }),
+      invalidatesTags: ['Routine'],
+    }),
+
     getDeptExamSchedule: builder.query<
       { exams: ExamRoutineSlot[] },
       { departmentId: string; semesterNumber?: number; batchId?: string; status?: string; academicYear?: string }
@@ -336,6 +381,8 @@ export const {
   useGetTeacherClassScheduleQuery,
   useUpsertClassSlotMutation,
   useDeleteClassSlotMutation,
+  useGetAllExamRoutinesQuery,
+  useSeedExcelExamsMutation,
   useGetDeptExamScheduleQuery,
   useGetStudentExamScheduleQuery,
   useGetTeacherExamScheduleQuery,

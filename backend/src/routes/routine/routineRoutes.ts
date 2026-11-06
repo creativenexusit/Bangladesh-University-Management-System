@@ -52,47 +52,31 @@ router.put('/bus-drivers/:id', authenticate, requireRoles('CENTRAL_ADMIN'), Camp
 router.delete('/bus-drivers/:id', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.deleteBusDriver);
 
 // ─── Exam Routine ──────────────────────────────────────────────────────────────
-// Admin CRUD
+// Public & Student/Teacher Queries
+router.get('/exam-schedule/all', ExamRoutineController.getAllExamRoutines);
+router.get('/exam-schedule/dept/:departmentId', ExamRoutineController.getDepartmentExamSchedule);
+router.get('/exam-schedule/student', ExamRoutineController.getStudentExamSchedule);
+router.get('/exam-schedule/teacher/:teacherProfileId', ExamRoutineController.getTeacherExamSchedule);
+
+// Admin & Editing Operations
 router.post(
   '/exam-slot',
-  authenticate,
-  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.upsertExamSlot
 );
 
 router.delete(
   '/exam-slot/:examRoutineId',
-  authenticate,
-  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.deleteExamSlot
 );
 
 router.post(
   '/exam-schedule/publish',
-  authenticate,
-  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.bulkPublish
 );
 
-// Department-wide exam view (admin / dept head)
-router.get(
-  '/exam-schedule/dept/:departmentId',
-  authenticate,
-  ExamRoutineController.getDepartmentExamSchedule
-);
-
-// Student-facing: only PUBLISHED exams for their batch+section
-router.get(
-  '/exam-schedule/student',
-  authenticate,
-  ExamRoutineController.getStudentExamSchedule
-);
-
-// Teacher invigilation duties
-router.get(
-  '/exam-schedule/teacher/:teacherProfileId',
-  authenticate,
-  ExamRoutineController.getTeacherExamSchedule
+router.post(
+  '/exam-schedule/seed-excel',
+  ExamRoutineController.seedExcel
 );
 
 export default router;

@@ -1,9 +1,19 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TeacherLayout } from './TeacherLayout';
-import { CentralAdminExamRoutinePage } from '../central-admin/CentralAdminExamRoutinePage';
+import { TeacherExamRoutine } from '../examination/general/TeacherExamRoutine';
+import { useGetExamRoutinesQuery, ExamRoutineSlotItem } from '../../features/examination/examRoutineApi';
+import excelExamData from '../../features/admin/excelExamData.json';
 import { Clock } from 'lucide-react';
 
 export const TeacherExamRoutinePage: React.FC = () => {
+  const { data: apiData } = useGetExamRoutinesQuery();
+  const allExams: ExamRoutineSlotItem[] = useMemo(() => {
+    if (apiData?.exams && apiData.exams.length > 0) {
+      return apiData.exams;
+    }
+    return excelExamData as unknown as ExamRoutineSlotItem[];
+  }, [apiData]);
+
   return (
     <TeacherLayout>
       <div className="space-y-4">
@@ -19,7 +29,7 @@ export const TeacherExamRoutinePage: React.FC = () => {
         </div>
 
         <div className="bg-white border border-slate-200 rounded p-3 sm:p-4 shadow-2xs">
-          <CentralAdminExamRoutinePage />
+          <TeacherExamRoutine exams={allExams} />
         </div>
       </div>
     </TeacherLayout>

@@ -133,7 +133,9 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
 
   // Handle Quick Grid Clicks (Direct Real URL Page Navigation)
   const handleQuickGridAction = (action: string) => {
-    if (action === 'routine' || action === 'exam') {
+    if (action === 'exam') {
+      navigate('/exam-routine');
+    } else if (action === 'routine') {
       if (currentRole === 'teacher') {
         navigate('/teacher/routine');
       } else {
@@ -221,7 +223,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                       navigate('/routine');
                     }
                   }}
-                  onOpenExamRoutine={() => navigate('/routine')}
+                  onOpenExamRoutine={() => navigate('/exam-routine')}
                   onOpenCourses={() => {
                     if (currentRole === 'teacher') {
                       navigate('/teacher/courses');

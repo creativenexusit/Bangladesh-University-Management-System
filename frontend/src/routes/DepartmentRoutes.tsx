@@ -11,7 +11,7 @@ import { DepartmentBatchesPage } from '../pages/department/DepartmentBatchesPage
 import { DepartmentCoursesPage } from '../pages/department/DepartmentCoursesPage';
 import { DepartmentRegistrationPage } from '../pages/department/DepartmentRegistrationPage';
 import CentralAdminClassRoutinePage from '../pages/central-admin/CentralAdminClassRoutinePage';
-import CentralAdminExamRoutinePage from '../pages/central-admin/CentralAdminExamRoutinePage';
+import { ExamRoutineAdminPage } from '../pages/examination/admin/ExamRoutineAdminPage';
 import { DepartmentDetailsManagementPage } from '../pages/department/details';
 
 export const DepartmentRoutes = (
@@ -38,7 +38,7 @@ export const DepartmentRoutes = (
       <Route path="roster" element={<DepartmentRosterPage />} />
       <Route path="students" element={<DepartmentRosterPage />} />
       <Route path="class-routine" element={<CentralAdminClassRoutinePage />} />
-      <Route path="exam-routine" element={<CentralAdminExamRoutinePage />} />
+      <Route path="exam-routine" element={<ExamRoutineAdminPage />} />
       <Route path="faculty" element={<DepartmentFacultyPage />} />
       <Route path="teachers" element={<DepartmentFacultyPage />} />
       <Route path="course-registration" element={<DepartmentRegistrationPage />} />
@@ -58,7 +58,7 @@ export const DepartmentRoutes = (
       <Route path="curriculum" element={<DepartmentCurriculumPage />} />
       <Route path="roster" element={<DepartmentRosterPage />} />
       <Route path="class-routine" element={<CentralAdminClassRoutinePage />} />
-      <Route path="exam-routine" element={<CentralAdminExamRoutinePage />} />
+      <Route path="exam-routine" element={<ExamRoutineAdminPage />} />
       <Route path="students" element={<DepartmentRosterPage />} />
       <Route path="faculty" element={<DepartmentFacultyPage />} />
       <Route path="teachers" element={<DepartmentFacultyPage />} />

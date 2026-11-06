@@ -19,3 +19,4 @@ export { AdministrationPageView } from '../../components/campus/views/Administra
 export { FacilityComingSoonPageView } from '../../components/campus/views/FacilityComingSoonPageView';
 export { BloodDonorsPageView } from '../../components/campus/views/BloodDonorsPageView';
 export { FacultyPageView } from '../../components/campus/views/FacultyPageView';
+export { ExamRoutinePageView } from '../../components/campus/views/ExamRoutinePageView';

@@ -557,7 +557,8 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
                 Academic Portals
               </div>
               <ul className="space-y-1.5 text-[11px]">
-                <li><button onClick={() => navigate('/routine')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Class &amp; Exam Routine</button></li>
+                <li><button onClick={() => navigate('/routine')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Class Routine</button></li>
+                <li><button onClick={() => navigate('/exam-routine')} className="hover:text-[#8E040D] transition-colors cursor-pointer text-[#8E040D] font-bold">Exam Routine (Fall 2026)</button></li>
                 <li><button onClick={() => navigate('/bus')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Campus Bus Live Map</button></li>
                 <li><button onClick={() => navigate('/student')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Student Profile &amp; ID</button></li>
                 <li><button onClick={() => navigate('/faculty')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Faculty Hub</button></li>

@@ -14,15 +14,18 @@ import {
   Radio,
   Smartphone,
   Sparkles,
+  FileSpreadsheet,
 } from 'lucide-react';
+import { ExamRoutinePageView } from '../../components/campus/views/ExamRoutinePageView';
 
 export const CommonPortalPage: React.FC = () => {
-  const [activeSubTab, setActiveSubTab] = useState<'app' | 'overview' | 'routine' | 'rooms' | 'notices'>('app');
+  const [activeSubTab, setActiveSubTab] = useState<'app' | 'overview' | 'routine' | 'exam' | 'rooms' | 'notices'>('app');
 
   const subTabs: SubTabItem[] = [
     { id: 'app', label: '📱 Mobile App View', icon: Smartphone },
     { id: 'overview', label: 'Campus Overview', icon: Globe },
     { id: 'routine', label: 'Public Routine', icon: Calendar },
+    { id: 'exam', label: 'Exam Routine (Fall 2026)', icon: FileSpreadsheet },
     { id: 'rooms', label: 'Vacant Rooms', icon: DoorOpen },
     { id: 'notices', label: 'Notices', icon: Radio },
   ];
@@ -114,6 +117,12 @@ export const CommonPortalPage: React.FC = () => {
               Public Campus Routine Explorer
             </h3>
             <RoutineViewerPage />
+          </div>
+        )}
+
+        {activeSubTab === 'exam' && (
+          <div className="bg-white border border-slate-200 rounded p-2 sm:p-4 space-y-3">
+            <ExamRoutinePageView />
           </div>
         )}
 

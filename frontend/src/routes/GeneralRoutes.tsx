@@ -22,9 +22,11 @@ import {
   FacilityComingSoonPageView,
   BloodDonorsPageView,
   FacultyPageView,
+  ExamRoutinePageView,
 } from '../pages/general';
 import { PublicTeacherProfilePage } from '../pages/teacher/PublicTeacherProfilePage';
 import { PublicStudentProfilePage } from '../pages/student/PublicStudentProfilePage';
+import { ExamRoutineContainer } from '../pages/examination/general/ExamRoutineContainer';
 
 export const GeneralRoutes = (
   <React.Fragment key="general-routes">
@@ -78,6 +80,40 @@ export const GeneralRoutes = (
       element={
         <CampusSubpageWrapper activeTab="routine">
           <FacultyPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+
+    {/* 2.5 Exam Routine Public Views */}
+    <Route
+      path="/exam-routine"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
         </CampusSubpageWrapper>
       }
     />

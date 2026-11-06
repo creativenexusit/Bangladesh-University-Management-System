@@ -10,6 +10,7 @@ import { CentralAdminStudentsPage } from '../pages/central-admin/CentralAdminStu
 import { CentralAdminCoursesPage } from '../pages/central-admin/CentralAdminCoursesPage';
 import { CentralAdminClassRoutinePage } from '../pages/central-admin/CentralAdminClassRoutinePage';
 import { CentralAdminExamRoutinePage } from '../pages/central-admin/CentralAdminExamRoutinePage';
+import { ExamRoutineAdminPage } from '../pages/examination/admin/ExamRoutineAdminPage';
 import { CentralAdminBusSchedulePage } from '../pages/central-admin/CentralAdminBusSchedulePage';
 import { CentralAdminBusScheduleFormPage } from '../pages/central-admin/CentralAdminBusScheduleFormPage';
 import { CentralAdminBatchesPage } from '../pages/central-admin/CentralAdminBatchesPage';
@@ -122,7 +123,7 @@ export const AdminRoutes = (
       path="/admin/exam-routines"
       element={
         <CentralAdminLayout>
-          <CentralAdminExamRoutinePage />
+          <ExamRoutineAdminPage />
         </CentralAdminLayout>
       }
     />
@@ -238,7 +239,7 @@ export const AdminRoutes = (
       <Route path="batches" element={<CentralAdminBatchesPage />} />
       <Route path="rooms" element={<CentralAdminRoomsPage />} />
       <Route path="class-routines" element={<CentralAdminClassRoutinePage />} />
-      <Route path="exam-routines" element={<CentralAdminExamRoutinePage />} />
+      <Route path="exam-routines" element={<ExamRoutineAdminPage />} />
       <Route path="bus-schedules" element={<CentralAdminBusSchedulePage />} />
       <Route path="faculty" element={<CentralAdminUsersPage />} />
       <Route path="teachers" element={<CentralAdminUsersPage />} />
