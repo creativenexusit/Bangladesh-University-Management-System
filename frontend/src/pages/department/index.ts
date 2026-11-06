@@ -1,6 +1,5 @@
 export { DepartmentLayout } from './DepartmentLayout';
 export { DepartmentDashboardPage } from './DepartmentDashboardPage';
-export { DepartmentMatrixPage } from './DepartmentMatrixPage';
 export { DepartmentFacultyPage } from './DepartmentFacultyPage';
 export { DepartmentRoomsPage } from './DepartmentRoomsPage';
 export { DepartmentRosterPage } from './DepartmentRosterPage';

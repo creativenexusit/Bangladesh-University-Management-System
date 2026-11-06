@@ -42,7 +42,7 @@ export const DepartmentDirectoryPageView: React.FC<DepartmentDirectoryPageViewPr
   }, [searchQuery, selectedCategory]);
 
   const handleOpenDepartment = (deptId: string) => {
-    navigate(`/department/${deptId.toLowerCase()}`);
+    navigate(`/dept/${deptId.toLowerCase()}`);
   };
 
   const handleBack = onBack || (() => navigate('/'));

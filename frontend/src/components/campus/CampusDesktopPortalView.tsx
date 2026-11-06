@@ -252,7 +252,7 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
 
             {/* 4. Faculty Portal */}
             <div
-              onClick={() => navigate('/teacher')}
+              onClick={() => navigate('/faculty')}
               className="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-[#990000]/40 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between group"
             >
               <div className="flex items-center gap-3.5 min-w-0">
@@ -264,7 +264,7 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
                     Faculty &amp; Teacher Hub
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5 truncate">
-                    Attendance, rosters &amp; courses
+                    Routine, contacts &amp; faculty directory
                   </p>
                 </div>
               </div>
@@ -273,7 +273,7 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
 
             {/* 5. Department Coordinator */}
             <div
-              onClick={() => navigate('/departments')}
+              onClick={() => navigate('/dept')}
               className="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-[#990000]/40 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between group"
             >
               <div className="flex items-center gap-3.5 min-w-0">
@@ -292,21 +292,21 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
               <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#990000] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
             </div>
 
-            {/* 6. Central Admin */}
+            {/* 6. Administration */}
             <div
-              onClick={() => navigate('/admin')}
+              onClick={() => navigate('/administration')}
               className="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-[#8E040D]/40 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between group"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
+                  <Building2 className="w-5 h-5 text-slate-700" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#8E040D] transition-colors truncate">
-                    Central Admin
+                    Administration
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5 truncate">
-                    Institution control &amp; management
+                    Offices, leadership &amp; services
                   </p>
                 </div>
               </div>
@@ -560,8 +560,8 @@ export const CampusDesktopPortalView: React.FC<CampusDesktopPortalViewProps> = (
                 <li><button onClick={() => navigate('/routine')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Class &amp; Exam Routine</button></li>
                 <li><button onClick={() => navigate('/bus')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Campus Bus Live Map</button></li>
                 <li><button onClick={() => navigate('/student')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Student Profile &amp; ID</button></li>
-                <li><button onClick={() => navigate('/teacher')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Faculty Hub</button></li>
-                <li><button onClick={() => navigate('/departments')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Department Portals</button></li>
+                <li><button onClick={() => navigate('/faculty')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Faculty Hub</button></li>
+                <li><button onClick={() => navigate('/dept')} className="hover:text-[#8E040D] transition-colors cursor-pointer">Department Portals</button></li>
               </ul>
             </div>
 

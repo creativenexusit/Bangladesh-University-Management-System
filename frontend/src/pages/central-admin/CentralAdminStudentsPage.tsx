@@ -35,6 +35,7 @@ import {
   Copy,
   Check,
   GraduationCap,
+  ShieldCheck,
   Droplet,
   UploadCloud,
   Download,
@@ -57,6 +58,7 @@ interface StudentItem {
   section: string;
   semester: number;
   status: 'Active' | 'On Leave' | 'Expired';
+  isCR?: boolean;
 }
 
 export const CentralAdminStudentsPage: React.FC = () => {
@@ -242,6 +244,7 @@ export const CentralAdminStudentsPage: React.FC = () => {
   const [formEmail, setFormEmail] = useState('');
   const [formPhone, setFormPhone] = useState('');
   const [formStatus, setFormStatus] = useState<StudentItem['status']>('Active');
+  const [formIsCR, setFormIsCR] = useState<boolean>(false);
 
   // Form Cascading: Dependent Batches based on formDeptCode
   const formDeptObj = useMemo(() => {
@@ -467,6 +470,39 @@ export const CentralAdminStudentsPage: React.FC = () => {
       return matchesSearch && matchesDept && matchesBatch && matchesSection && matchesSemester && matchesBlood;
     });
   }, [students, searchQuery, selectedDept, selectedBatch, selectedSection, selectedSemester, selectedBloodGroup]);
+
+  
+  const handleToggleCR = async (student: StudentItem) => {
+    if (student.isCR) {
+      try {
+        await updateStudentApi({ id: student.id, data: { isCR: false } }).unwrap();
+        showToast(`${student.name} is no longer CR.`, 'success');
+        refetchStudents();
+      } catch (e: any) {
+        showToast(e?.data?.message || 'Failed to update CR status', 'error');
+      }
+    } else {
+      const batchCRCount = students.filter(
+        s => s.deptCode === student.deptCode && s.batch === student.batch && s.isCR
+      ).length;
+
+      if (batchCRCount >= 2) {
+        showToast(
+          `ব্যাচ ${student.batch}-এ ইতিমধ্যেই ২ জন CR আছেন! এক ব্যাচে সর্বোচ্চ ২ জন CR হতে পারে।`,
+          'warning'
+        );
+        return;
+      }
+
+      try {
+        await updateStudentApi({ id: student.id, data: { isCR: true } }).unwrap();
+        showToast(`${student.name} কে Batch ${student.batch}-এর CR নির্ধারণ করা হয়েছে।`, 'success');
+        refetchStudents();
+      } catch (e: any) {
+        showToast(e?.data?.message || 'Failed to update CR status', 'error');
+      }
+    }
+  };
 
   const handleOpenCreateModal = () => {
     setEditingStudent(null);
@@ -1121,6 +1157,7 @@ export const CentralAdminStudentsPage: React.FC = () => {
                   <th className="py-3 px-4">Semester</th>
                   <th className="py-3 px-4">Blood</th>
                   <th className="py-3 px-4">Login & Contact</th>
+                  <th className="py-3 px-4 text-center">CR</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -1536,23 +1573,48 @@ export const CentralAdminStudentsPage: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Blood Group */}
+                {/* Blood Group & CR Switch (Same Line) */}
                 <div>
-                  <label className="block text-[11px] font-mono uppercase font-bold text-slate-700 mb-1">
-                    Blood Group
-                  </label>
-                  <select
-                    value={formBloodGroup}
-                    onChange={e => setFormBloodGroup(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Select Blood Group</option>
-                    {BLOOD_GROUPS.map(bg => (
-                      <option key={bg} value={bg}>
-                        {bg}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-mono uppercase font-bold text-slate-700">
+                      Blood Group
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={formBloodGroup}
+                      onChange={e => setFormBloodGroup(e.target.value)}
+                      className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Select Blood Group</option>
+                      {BLOOD_GROUPS.map(bg => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+
+                    {/* Compact CR and Switch */}
+                    <div
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors shrink-0 ${
+                        formIsCR
+                          ? 'bg-amber-50 border-amber-300 text-amber-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                      }`}
+                      title={formIsCR ? 'Student is Class Representative (CR)' : 'Click switch to mark as CR'}
+                    >
+                      <span className="text-xs font-bold font-mono">CR</span>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formIsCR}
+                          onChange={(e) => setFormIsCR(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-7 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Status */}

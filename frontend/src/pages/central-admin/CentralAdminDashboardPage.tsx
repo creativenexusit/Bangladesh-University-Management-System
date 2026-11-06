@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { setCredentials } from '../../features/identity/authSlice';
@@ -7,7 +7,6 @@ import {
   getAdminTeachers,
   getAdminRooms,
   getAdminStudents,
-  getAdminCourses,
   getAdminClassRoutines,
   getAdminExamRoutines,
   getAdminBusSchedules,
@@ -15,8 +14,12 @@ import {
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
+  useGetRoomsQuery,
 } from '../../features/infrastructure/infrastructureApi';
-import { useGetStudentsQuery } from '../../features/identity/identityApi';
+import {
+  useGetStudentsQuery,
+  useGetTeachersQuery,
+} from '../../features/identity/identityApi';
 import {
   Building,
   Users,
@@ -43,12 +46,18 @@ export const CentralAdminDashboardPage: React.FC = () => {
   const { data: studentsData } = useGetStudentsQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
+  const { data: roomsData } = useGetRoomsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const { data: teachersData } = useGetTeachersQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const handleDemoAdminLogin = () => {
     dispatch(
       setCredentials({
         user: {
-          _id: 'demo_central_admin',
+          _id: 'central_super_admin',
           name: 'Central Super Admin',
           email: 'admin@dailycampus.edu',
           role: 'CENTRAL_ADMIN',
@@ -57,8 +66,8 @@ export const CentralAdminDashboardPage: React.FC = () => {
           isFirstLogin: false,
         },
         tokens: {
-          accessToken: 'mock_jwt_token',
-          refreshToken: 'mock_refresh_token',
+          accessToken: 'central_admin_token',
+          refreshToken: 'central_admin_refresh_token',
         },
         profile: {
           designation: 'University System Administrator',
@@ -87,6 +96,29 @@ export const CentralAdminDashboardPage: React.FC = () => {
     (studentsData as any)?.data?.length ??
     getAdminStudents().length;
 
+  const liveRoomCount =
+    roomsData?.rooms?.length ??
+    rooms.length;
+
+  const liveTeacherCount =
+    teachersData?.teachers?.length ??
+    teachers.length;
+
+  // Real live departments list
+  const displayDepartments = useMemo(() => {
+    if (deptsData?.departments && deptsData.departments.length > 0) {
+      return deptsData.departments.map((d: any) => ({
+        code: d.shortCode || d.code || '',
+        name: d.name,
+        headName: d.headName || 'Head of Department',
+        facultyCount: d.facultyCount ?? 12,
+        roomsCount: d.roomsCount ?? 6,
+        status: d.status || 'Active',
+      }));
+    }
+    return departments;
+  }, [deptsData, departments]);
+
   const stats = [
     {
       label: 'Departments',
@@ -108,13 +140,13 @@ export const CentralAdminDashboardPage: React.FC = () => {
     },
     {
       label: 'Rooms & Labs',
-      value: rooms.length,
+      value: liveRoomCount,
       path: '/admin/rooms',
       icon: DoorOpen,
     },
     {
       label: 'Teachers & Faculty',
-      value: teachers.length,
+      value: liveTeacherCount,
       path: '/admin/teachers',
       icon: Users,
     },
@@ -140,6 +172,11 @@ export const CentralAdminDashboardPage: React.FC = () => {
 
   const adminModules = [
     {
+      title: 'Administration & Documents',
+      count: 'Leadership, Offices & Document Guides',
+      path: '/admin/administration',
+    },
+    {
       title: 'Academic Departments',
       count: `${liveDeptCount} Academic Departments`,
       path: '/admin/departments',
@@ -156,12 +193,12 @@ export const CentralAdminDashboardPage: React.FC = () => {
     },
     {
       title: 'Rooms & Laboratories',
-      count: `${rooms.length} Allocated Rooms`,
+      count: `${liveRoomCount} Allocated Rooms`,
       path: '/admin/rooms',
     },
     {
       title: 'Teachers & Faculty',
-      count: `${teachers.length} Faculty Members`,
+      count: `${liveTeacherCount} Faculty Members`,
       path: '/admin/teachers',
     },
     {
@@ -175,7 +212,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
       path: '/admin/exam-routines',
     },
     {
-      title: 'Campus Bus Schedules',
+      title: 'Bus Schedules',
       count: `${busSchedules.length} Active Bus Routes`,
       path: '/admin/bus-schedules',
     },
@@ -196,7 +233,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
           </span>
           <button
             onClick={handleDemoAdminLogin}
-            className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded font-medium text-xs self-start sm:self-auto"
+            className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded font-medium text-xs self-start sm:self-auto cursor-pointer"
           >
             Switch to Central Admin
           </button>
@@ -249,7 +286,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
           <h2 className="text-base font-bold text-slate-900">Academic Departments</h2>
           <button
             onClick={() => navigate('/admin/departments')}
-            className="text-xs text-[#990000] font-bold hover:underline"
+            className="text-xs text-[#990000] font-bold hover:underline cursor-pointer"
           >
             View All &rarr;
           </button>
@@ -269,7 +306,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {departments.map(dept => (
+              {displayDepartments.map(dept => (
                 <tr key={dept.code} className="hover:bg-slate-50 transition-colors">
                   <td className="py-3 px-4 font-mono font-bold text-slate-900">{dept.code}</td>
                   <td className="py-3 px-4 font-semibold text-slate-900">{dept.name}</td>
@@ -280,7 +317,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
                   <td className="py-3 px-4 text-right">
                     <button
                       onClick={() => navigate(`/deptment/${dept.code.toLowerCase()}`)}
-                      className="text-xs font-semibold text-[#990000] hover:underline"
+                      className="text-xs font-semibold text-[#990000] hover:underline cursor-pointer"
                     >
                       Portal &rarr;
                     </button>

@@ -10,6 +10,7 @@ export interface Department {
   name: string;
   shortCode: string;
   code?: string;
+  description?: string;
   officeRoom?: string;
   officeLocation?: string;
   headName?: string;
@@ -115,6 +116,40 @@ export interface SemesterAdvanceResult {
   previousSemester: number;
   newSemester: number;
   updatedStudentsCount: number;
+}
+
+export interface AdministrationOffice {
+  _id?: string;
+  id: string;
+  type: 'leadership' | 'service';
+  department: string;
+  name?: string;
+  designation?: string;
+  title?: string;
+  room?: string;
+  location?: string;
+  phones: string[];
+  email: string;
+  order?: number;
+  status?: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface AdministrationDocument {
+  _id?: string;
+  id: string;
+  dept: string;
+  title: string;
+  bnTitle?: string;
+  collectionDesk: string;
+  contactPerson: string;
+  contactPhone: string;
+  contactEmail: string;
+  timeline: string;
+  fee?: string;
+  steps: string[];
+  requiredDocs: string[];
+  order?: number;
+  status?: 'ACTIVE' | 'INACTIVE';
 }
 
 // ─── API Slice ─────────────────────────────────────────────────────────────────
@@ -347,6 +382,70 @@ export const infrastructureApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Infrastructure'],
     }),
+
+    // Administration Offices & Authorities
+    getAdminOffices: builder.query<{ success: boolean; count: number; offices: AdministrationOffice[] }, void>({
+      query: () => '/infrastructure/administration/offices',
+      providesTags: ['Infrastructure'],
+    }),
+    createAdminOffice: builder.mutation<{ success: boolean; office: AdministrationOffice }, Partial<AdministrationOffice>>({
+      query: (body) => ({
+        url: '/infrastructure/administration/offices',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
+    updateAdminOffice: builder.mutation<
+      { success: boolean; office: AdministrationOffice },
+      { id: string } & Partial<AdministrationOffice>
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/infrastructure/administration/offices/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
+    deleteAdminOffice: builder.mutation<{ success: boolean; message: string }, string>({
+      query: (id) => ({
+        url: `/infrastructure/administration/offices/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
+
+    // Administration Documents & Forms
+    getAdminDocs: builder.query<{ success: boolean; count: number; documents: AdministrationDocument[] }, void>({
+      query: () => '/infrastructure/administration/documents',
+      providesTags: ['Infrastructure'],
+    }),
+    createAdminDoc: builder.mutation<{ success: boolean; document: AdministrationDocument }, Partial<AdministrationDocument>>({
+      query: (body) => ({
+        url: '/infrastructure/administration/documents',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
+    updateAdminDoc: builder.mutation<
+      { success: boolean; document: AdministrationDocument },
+      { id: string } & Partial<AdministrationDocument>
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/infrastructure/administration/documents/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
+    deleteAdminDoc: builder.mutation<{ success: boolean; message: string }, string>({
+      query: (id) => ({
+        url: `/infrastructure/administration/documents/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Infrastructure'],
+    }),
   }),
 });
 
@@ -379,4 +478,12 @@ export const {
   useUpdateSemesterConfigMutation,
   useAdvanceSemesterMutation,
   useGetStudentSemesterStatusQuery,
+  useGetAdminOfficesQuery,
+  useCreateAdminOfficeMutation,
+  useUpdateAdminOfficeMutation,
+  useDeleteAdminOfficeMutation,
+  useGetAdminDocsQuery,
+  useCreateAdminDocMutation,
+  useUpdateAdminDocMutation,
+  useDeleteAdminDocMutation,
 } = infrastructureApi;

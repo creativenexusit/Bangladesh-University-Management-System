@@ -3,6 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IDepartment extends Document {
   name: string;
   shortCode: string;
+  description?: string;
   officeRoom: string;
   headName: string;
   headContact: string;
@@ -21,6 +22,7 @@ const departmentSchema = new Schema<IDepartment>(
   {
     name: { type: String, required: true, trim: true },
     shortCode: { type: String, required: true, unique: true, uppercase: true, trim: true },
+    description: { type: String, default: '' },
     officeRoom: { type: String, default: '' },
     headName: { type: String, default: '' },
     headContact: { type: String, default: '' },

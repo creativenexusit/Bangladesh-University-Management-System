@@ -40,7 +40,16 @@ router.post('/notices', authenticate, requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'
 
 // ─── Bus Schedules ─────────────────────────────────────────────────────────────
 router.get('/bus-schedules', CampusNoticeController.getBusSchedules);
+router.get('/bus-schedules/:id', CampusNoticeController.getBusScheduleById);
 router.post('/bus-schedules', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.createBusSchedule);
+router.put('/bus-schedules/:id', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.updateBusSchedule);
+router.delete('/bus-schedules/:id', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.deleteBusSchedule);
+
+// ─── Bus Drivers ───────────────────────────────────────────────────────────────
+router.get('/bus-drivers', CampusNoticeController.getBusDrivers);
+router.post('/bus-drivers', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.createBusDriver);
+router.put('/bus-drivers/:id', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.updateBusDriver);
+router.delete('/bus-drivers/:id', authenticate, requireRoles('CENTRAL_ADMIN'), CampusNoticeController.deleteBusDriver);
 
 // ─── Exam Routine ──────────────────────────────────────────────────────────────
 // Admin CRUD

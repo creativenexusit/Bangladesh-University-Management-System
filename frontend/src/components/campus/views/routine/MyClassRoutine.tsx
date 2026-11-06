@@ -12,7 +12,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useAppSelector } from '../../../../app/hooks';
-import { RoutineClassItem } from '../../data/routineDirectoryData';
+import { CAMPUS_DEPARTMENTS, RoutineClassItem } from '../../data/routineDirectoryData';
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
@@ -174,12 +174,9 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
     return new Date().toLocaleDateString('en-US', { weekday: 'long' });
   }, []);
 
-  // Batch & Section selector state (default to student's enrolled batch & section)
-  const [selectedBatchCode, setSelectedBatchCode] = useState<string>('');
-  const [selectedSectionCode, setSelectedSectionCode] = useState<string>('');
-
-  const effectiveBatchCode = selectedBatchCode || studentInfo?.batchCode || '65';
-  const effectiveSection = (selectedSectionCode || studentInfo?.section || 'A').toUpperCase();
+  // Student's fixed enrolled batch & section
+  const effectiveBatchCode = studentInfo?.batchCode || '65';
+  const effectiveSection = (studentInfo?.section || 'A').toUpperCase();
 
   // Batches available for this department
   const availableBatches = useMemo(() => {
@@ -255,7 +252,7 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
 
   const isRealData = backendMatchingSlots.length > 0;
 
-  // 6. Slots grouped by day (strictly real database data - no demo/mock data)
+  // 6. Slots grouped by day (with department fallback if no custom DB slots scheduled yet)
   const slotsByDay: Record<string, RoutineClassItem[]> = useMemo(() => {
     const map: Record<string, RoutineClassItem[]> = {
       Saturday: [],
@@ -294,10 +291,32 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
         if (!map[day]) map[day] = [];
         map[day].push(item);
       });
+    } else {
+      const cleanNum = parseInt(`${effectiveBatchCode}`.replace(/\D/g, '') || '0', 10);
+      const cleanSec = (effectiveSection || 'A').toUpperCase();
+      const targetDept = (studentInfo?.deptCode || 'CSE').toLowerCase();
+      const staticDept = CAMPUS_DEPARTMENTS.find(
+        (d) => d.id.toLowerCase() === targetDept || d.code.toLowerCase() === targetDept
+      );
+      const staticBatch = staticDept?.batches?.find((b) => b.batchNumber === cleanNum);
+      const staticSec = staticBatch?.sections?.find(
+        (s) => s.id.toUpperCase() === cleanSec || s.name.toUpperCase().includes(cleanSec)
+      ) || staticBatch?.sections?.[0];
+
+      if (staticSec?.routinesByDay) {
+        ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((day) => {
+          if (staticSec.routinesByDay[day]) {
+            map[day] = staticSec.routinesByDay[day];
+          }
+        });
+      }
     }
 
     return map;
-  }, [backendMatchingSlots, studentInfo]);
+  }, [backendMatchingSlots, studentInfo, effectiveBatchCode, effectiveSection]);
+
+  const totalClasses = Object.values(slotsByDay).reduce((acc, list) => acc + list.length, 0);
+  const hasClasses = totalClasses > 0;
 
   const currentDaySlots = slotsByDay[selectedDay] || [];
 
@@ -373,12 +392,17 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
           </h1>
         </div>
 
-        {isRealData && (
+        {isRealData ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
             <Database className="w-3 h-3 text-emerald-600" />
-            Live Routine
+            Live
           </span>
-        )}
+        ) : hasClasses ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+            <BookOpen className="w-3 h-3 text-blue-600" />
+            Class Routine
+          </span>
+        ) : null}
       </div>
 
       {/* 2. Student Info Card (Generated from Login Credentials) */}
@@ -408,46 +432,17 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
                 {studentInfo.deptCode}
               </span>
 
-              {/* Batch Selector */}
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
+              {/* Batch Badge */}
+              <span className="px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
                 <span className="hidden sm:inline font-sans font-medium text-red-500 mr-1">Batch:</span>
-                <select
-                  value={effectiveBatchCode}
-                  onChange={(e) => setSelectedBatchCode(e.target.value)}
-                  className="bg-transparent font-bold text-[#990000] cursor-pointer outline-hidden pr-1"
-                >
-                  {availableBatches.length > 0 ? (
-                    availableBatches.map((b: any) => (
-                      <option key={b._id || b.batchCode} value={b.batchCode} className="text-slate-800">
-                        {b.batchCode}
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <option value="65" className="text-slate-800">65</option>
-                      <option value="68" className="text-slate-800">68</option>
-                      <option value="74" className="text-slate-800">74</option>
-                      <option value="75" className="text-slate-800">75</option>
-                    </>
-                  )}
-                </select>
-              </div>
+                {effectiveBatchCode}
+              </span>
 
-              {/* Section Selector */}
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
+              {/* Section Badge */}
+              <span className="px-2 py-0.5 rounded-md bg-red-50 text-[#990000] border border-red-100">
                 <span className="hidden sm:inline font-sans font-medium text-red-500 mr-1">Sec:</span>
-                <select
-                  value={effectiveSection}
-                  onChange={(e) => setSelectedSectionCode(e.target.value)}
-                  className="bg-transparent font-bold text-[#990000] cursor-pointer outline-hidden pr-1"
-                >
-                  {['A', 'B', 'C', 'D'].map((sec) => (
-                    <option key={sec} value={sec} className="text-slate-800">
-                      {sec}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                {effectiveSection}
+              </span>
             </div>
 
             {/* Right: Current Semester */}
@@ -500,7 +495,7 @@ export const MyClassRoutine: React.FC<MyClassRoutineProps> = ({ onBack }) => {
           <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
             Loading your routine...
           </div>
-        ) : !isRealData ? (
+        ) : !hasClasses ? (
           <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3 shadow-2xs">
             <div className="w-14 h-14 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
               <Calendar className="w-7 h-7" />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Calendar, Database, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, Database, Clock, BookOpen } from 'lucide-react';
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
@@ -144,7 +144,7 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
 
   const isRealData = backendMatchingSlots.length > 0;
 
-  // 6. Group Real Slots by Day (Strictly Real Data - No Mock/Demo Data)
+  // 6. Group Real Slots by Day (With Department Fallback if no custom slots yet)
   const slotsByDay: Record<string, RoutineClassItem[]> = useMemo(() => {
     const map: Record<string, RoutineClassItem[]> = {
       Saturday: [],
@@ -183,10 +183,32 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
         if (!map[day]) map[day] = [];
         map[day].push(item);
       });
+    } else {
+      // Fallback: load department curriculum routine slots if no custom routine slots scheduled in DB yet
+      const cleanNum = parseInt(`${batchNumber}`.replace(/\D/g, '') || '0', 10);
+      const cleanSec = (currentSection || 'A').toUpperCase();
+      const staticDept = CAMPUS_DEPARTMENTS.find(
+        (d) => d.id.toLowerCase() === activeDept.code.toLowerCase() || d.code.toLowerCase() === activeDept.code.toLowerCase()
+      );
+      const staticBatch = staticDept?.batches?.find((b) => b.batchNumber === cleanNum);
+      const staticSec = staticBatch?.sections?.find(
+        (s) => s.id.toUpperCase() === cleanSec || s.name.toUpperCase().includes(cleanSec)
+      ) || staticBatch?.sections?.[0];
+
+      if (staticSec?.routinesByDay) {
+        ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((day) => {
+          if (staticSec.routinesByDay[day]) {
+            map[day] = staticSec.routinesByDay[day];
+          }
+        });
+      }
     }
 
     return map;
-  }, [backendMatchingSlots]);
+  }, [backendMatchingSlots, activeDept, batchNumber, currentSection]);
+
+  const totalClasses = Object.values(slotsByDay).reduce((acc, list) => acc + list.length, 0);
+  const hasClasses = totalClasses > 0;
 
   const todayName = useMemo(() => {
     return new Date().toLocaleDateString('en-US', { weekday: 'long' });
@@ -249,12 +271,17 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
           </h1>
         </div>
 
-        {isRealData && (
+        {isRealData ? (
           <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
             <Database className="w-3.5 h-3.5 text-emerald-600" />
-            Routine
+            Live
           </span>
-        )}
+        ) : hasClasses ? (
+          <span className="inline-flex items-center gap-1 text-[12px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+            <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+            Class Routine
+          </span>
+        ) : null}
       </div>
 
       {/* Section Switcher Tabs (Only shown if batch has 2 or more configured sections) */}
@@ -323,7 +350,7 @@ export const RoutineScheduleView: React.FC<RoutineScheduleViewProps> = ({
           <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
             Loading schedule from database...
           </div>
-        ) : !isRealData ? (
+        ) : !hasClasses ? (
           <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3 shadow-2xs">
             <div className="w-14 h-14 mx-auto rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">
               <Calendar className="w-7 h-7" />

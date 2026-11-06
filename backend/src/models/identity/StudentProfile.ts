@@ -15,6 +15,7 @@ export interface IStudentProfile extends Document {
   passingYear: number;
   tenureStatus: 'ACTIVE' | 'EXPIRED' | 'GRADUATED';
   avatar: string;
+  isCR?: boolean;
   isTenureExpired: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +41,7 @@ const studentProfileSchema = new Schema<IStudentProfile>(
       default: 'ACTIVE',
     },
     avatar: { type: String, default: '' },
+    isCR: { type: Boolean, default: false },
   },
   {
     timestamps: true,

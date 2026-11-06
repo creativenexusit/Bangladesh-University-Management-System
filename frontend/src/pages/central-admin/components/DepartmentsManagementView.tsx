@@ -56,7 +56,7 @@ export const DepartmentsManagementView: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
-  // RTK Query API Hooks - Direct Live Database Connection (No Mock/Seed)
+  // RTK Query API Hooks - Direct live Connection (No Mock/Seed)
   const {
     data: apiData,
     isLoading: isApiLoading,
@@ -297,11 +297,10 @@ export const DepartmentsManagementView: React.FC = () => {
           <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
             <button
               onClick={() => setViewMode('cards')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === 'cards'
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${viewMode === 'cards'
                   ? 'bg-[#8E040D] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
               title="Card View"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -309,11 +308,10 @@ export const DepartmentsManagementView: React.FC = () => {
             </button>
             <button
               onClick={() => setViewMode('table')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === 'table'
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${viewMode === 'table'
                   ? 'bg-[#8E040D] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
               title="Table View"
             >
               <Table className="w-3.5 h-3.5" />
@@ -440,13 +438,12 @@ export const DepartmentsManagementView: React.FC = () => {
                       </div>
 
                       <span
-                        className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
-                          dept.status === 'Active'
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${dept.status === 'Active'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : dept.status === 'Accredited'
-                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
                       >
                         {dept.status}
                       </span>
@@ -543,13 +540,12 @@ export const DepartmentsManagementView: React.FC = () => {
                       <td className="py-3 px-4 font-mono text-slate-800">{dept.studentsCount}</td>
                       <td className="py-3 px-4 text-center text-slate-800 font-medium">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
-                            dept.status === 'Active'
+                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${dept.status === 'Active'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : dept.status === 'Accredited'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
                         >
                           {dept.status}
                         </span>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppDispatch } from '../../app/hooks';
 import { setCredentials } from '../../features/identity/authSlice';
 import { useLoginMutation } from '../../features/identity/identityApi';
@@ -38,7 +38,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const [loginApi, { isLoading: isLoggingIn }] = useLoginMutation();
 
   // Active login tab: 'STUDENT' or 'FACULTY' (and optional 'ADMIN')
-  const [activeTab, setActiveTab] = useState<LoginTab>('STUDENT');
+  const location = useLocation();
+  const fromPath = (location.state as any)?.from?.pathname;
+
+  // Active login tab: 'STUDENT', 'FACULTY', or 'ADMIN' based on source
+  const [activeTab, setActiveTab] = useState<LoginTab>(() => {
+    if (fromPath?.startsWith('/admin')) return 'ADMIN';
+    if (fromPath?.startsWith('/teacher') || fromPath?.startsWith('/deptment')) return 'FACULTY';
+    return 'STUDENT';
+  });
 
   // Input states
   const [studentId, setStudentId] = useState('');
@@ -154,6 +162,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
       if (onSuccess) {
         onSuccess();
       } else {
+        if (
+          fromPath &&
+          (
+            (mappedRole === 'CENTRAL_ADMIN' && fromPath.startsWith('/admin')) ||
+            (mappedRole === 'DEPT_ADMIN' && fromPath.startsWith('/deptment')) ||
+            (mappedRole === 'STUDENT' && fromPath.startsWith('/student')) ||
+            (mappedRole === 'TEACHER' && fromPath.startsWith('/teacher'))
+          )
+        ) {
+          navigate(fromPath);
+          return;
+        }
         const targetDashboard = getRoleDashboard(mappedRole, deptCode);
         navigate(targetDashboard);
       }
@@ -169,7 +189,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
     }
   };
 
-  // 1-Click Fast Fill for quick testing with live database accounts
+  // 1-Click Fast Fill for quick testing with live accounts
   const handleQuickDemoFill = (type: 'student' | 'faculty' | 'coordinator' | 'admin') => {
     if (type === 'student') {
       setActiveTab('STUDENT');

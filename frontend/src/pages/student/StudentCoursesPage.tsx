@@ -31,8 +31,10 @@ import {
   getStudentAssessmentMark,
 } from '../teacher/components/courseAssessmentConstants';
 import { cleanBatchSlug, cleanDeptSlug, cleanSectionSlug } from './studentUrlHelper';
-import { useGetStudentCourseAttendanceSheetQuery,
-  useGetStudentAllCourseSheetsQuery } from '../../features/attendance/attendanceApi';
+import {
+  useGetStudentCourseAttendanceSheetQuery,
+  useGetStudentAllCourseSheetsQuery
+} from '../../features/attendance/attendanceApi';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -133,7 +135,7 @@ function getTeacherCourseAttendance(
         const parsed = JSON.parse(rawDates);
         if (Array.isArray(parsed)) savedDates = parsed;
       }
-    } catch {}
+    } catch { }
 
     let studentRecord: any = null;
     try {
@@ -142,7 +144,7 @@ function getTeacherCourseAttendance(
         const parsed = JSON.parse(rawRecords);
         studentRecord = parsed[studentRoll] || (studentProfileId ? parsed[studentProfileId] : null);
       }
-    } catch {}
+    } catch { }
 
     // Fallback search across any matching dailycampus_real_records keys
     if (!studentRecord) {
@@ -171,7 +173,7 @@ function getTeacherCourseAttendance(
                   break;
                 }
               }
-            } catch {}
+            } catch { }
           }
         }
       }
@@ -280,7 +282,7 @@ export const StudentCoursesPage: React.FC = () => {
   const [filterType, setFilterType] = useState<'ALL' | 'REGULAR' | 'RETAKE'>('ALL');
   const [detailTab, setDetailTab] = useState<'attendance' | 'assessments' | 'notice' | 'faculty'>('attendance');
   const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'P' | 'A' | 'L'>('all');
-  
+
   // Calendar View Accordion state
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState<Date>(new Date(2026, 9, 1)); // October 2026
@@ -472,7 +474,7 @@ export const StudentCoursesPage: React.FC = () => {
     return list;
   }, [enrolledData, studentEnrolledData, deptAssignmentsData, allSheetsData, deptCode, currentBatch, currentSection]);
 
-  // Live Database Attendance & Assessments from MongoDB Atlas
+  // live Attendance & Assessments from MongoDB Atlas
   const rawTarget = (subjectName || courseCode || '').trim();
   const currentViewCourseCode = useMemo(() => {
     const clean = decodeURIComponent(rawTarget).replace(/[\s-]+/g, '').toUpperCase();
@@ -681,7 +683,7 @@ export const StudentCoursesPage: React.FC = () => {
   const isDetailRoute = Boolean(courseCode || subjectName);
   if (isDetailRoute && !selectedCourse) {
     return (
-      <div className="space-y-4 max-w-5xl">
+      <div className="space-y-4 max-w-5xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 md:px-0 md:py-0 pb-24 md:pb-6">
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/student/courses')}
@@ -691,7 +693,7 @@ export const StudentCoursesPage: React.FC = () => {
             <span>Back to All Courses</span>
           </button>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs space-y-3">
+        <div className="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center shadow-2xs space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 mx-auto">
             <BookOpen className="w-6 h-6" />
           </div>
@@ -728,7 +730,7 @@ export const StudentCoursesPage: React.FC = () => {
     });
 
     return (
-      <div className="space-y-4 max-w-5xl">
+      <div className="space-y-4 max-w-5xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 md:px-0 md:py-0 pb-24 md:pb-6">
         {/* Back and Title Bar */}
         <div className="flex items-center justify-between gap-3">
           <button
@@ -741,11 +743,10 @@ export const StudentCoursesPage: React.FC = () => {
 
           <div className="flex items-center gap-2">
             <span
-              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${
-                selectedCourse.registrationType === 'REGULAR'
+              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border uppercase ${selectedCourse.registrationType === 'REGULAR'
                   ? 'bg-slate-50 text-slate-700 border-slate-200'
                   : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
+                }`}
             >
               {selectedCourse.registrationType}
             </span>
@@ -803,31 +804,28 @@ export const StudentCoursesPage: React.FC = () => {
         <div className="flex items-center border-b border-slate-200 bg-white rounded-t px-2 overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setDetailTab('attendance')}
-            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
-              detailTab === 'attendance'
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${detailTab === 'attendance'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             Attendance
           </button>
           <button
             onClick={() => setDetailTab('assessments')}
-            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
-              detailTab === 'assessments'
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${detailTab === 'assessments'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             Assessment
           </button>
           <button
             onClick={() => setDetailTab('notice')}
-            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
-              detailTab === 'notice'
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${detailTab === 'notice'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             <span>Notice</span>
             {selectedCourse.notices && selectedCourse.notices.length > 0 && (
@@ -838,11 +836,10 @@ export const StudentCoursesPage: React.FC = () => {
           </button>
           <button
             onClick={() => setDetailTab('faculty')}
-            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
-              detailTab === 'faculty'
+            className={`px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${detailTab === 'faculty'
                 ? 'border-[#990000] text-[#990000]'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
-            }`}
+              }`}
           >
             Faculty
           </button>
@@ -861,11 +858,10 @@ export const StudentCoursesPage: React.FC = () => {
                 </span>
                 {selectedCourse.totalLectures > 0 && (
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${
-                      isEligible
+                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${isEligible
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
+                      }`}
                   >
                     {isEligible ? 'Eligible' : 'Alert'}
                   </span>
@@ -881,11 +877,10 @@ export const StudentCoursesPage: React.FC = () => {
                         setAttendanceFilter('all');
                         setSelectedCalendarDate(null);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
-                        attendanceFilter === 'all' && !selectedCalendarDate
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${attendanceFilter === 'all' && !selectedCalendarDate
                           ? 'bg-white text-slate-900 shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                        }`}
                     >
                       All
                     </button>
@@ -894,11 +889,10 @@ export const StudentCoursesPage: React.FC = () => {
                         setAttendanceFilter('P');
                         setSelectedCalendarDate(null);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
-                        attendanceFilter === 'P'
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${attendanceFilter === 'P'
                           ? 'bg-emerald-600 text-white shadow-2xs'
                           : 'text-emerald-700 hover:bg-emerald-50'
-                      }`}
+                        }`}
                     >
                       P
                     </button>
@@ -907,11 +901,10 @@ export const StudentCoursesPage: React.FC = () => {
                         setAttendanceFilter('A');
                         setSelectedCalendarDate(null);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
-                        attendanceFilter === 'A'
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${attendanceFilter === 'A'
                           ? 'bg-rose-600 text-white shadow-2xs'
                           : 'text-rose-700 hover:bg-rose-50'
-                      }`}
+                        }`}
                     >
                       A
                     </button>
@@ -920,11 +913,10 @@ export const StudentCoursesPage: React.FC = () => {
                         setAttendanceFilter('L');
                         setSelectedCalendarDate(null);
                       }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
-                        attendanceFilter === 'L'
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${attendanceFilter === 'L'
                           ? 'bg-amber-500 text-white shadow-2xs'
                           : 'text-amber-700 hover:bg-amber-50'
-                      }`}
+                        }`}
                     >
                       L
                     </button>
@@ -934,11 +926,10 @@ export const StudentCoursesPage: React.FC = () => {
                 {/* Calendar Accordion Toggle Button */}
                 <button
                   onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold border transition-all cursor-pointer ${
-                    isCalendarOpen
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold border transition-all cursor-pointer ${isCalendarOpen
                       ? 'bg-[#990000] text-white border-[#990000] shadow-2xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50'
-                  }`}
+                    }`}
                   title="Toggle Calendar View"
                 >
                   <Calendar className="w-3.5 h-3.5" />
@@ -1022,11 +1013,10 @@ export const StudentCoursesPage: React.FC = () => {
                             setSelectedCalendarDate(isSelected ? null : cell.dateKey);
                           }
                         }}
-                        className={`h-11 rounded border flex flex-col items-center justify-center transition-all ${
-                          hasSession
+                        className={`h-11 rounded border flex flex-col items-center justify-center transition-all ${hasSession
                             ? 'bg-white border-slate-200 hover:border-slate-400 cursor-pointer'
                             : 'border-transparent text-slate-300'
-                        } ${isSelected ? 'ring-2 ring-[#990000] border-transparent' : ''}`}
+                          } ${isSelected ? 'ring-2 ring-[#990000] border-transparent' : ''}`}
                       >
                         <span className={`text-[11px] font-mono leading-none ${hasSession ? 'text-slate-800 font-semibold' : ''}`}>
                           {cell.dayNum}
@@ -1195,11 +1185,10 @@ export const StudentCoursesPage: React.FC = () => {
                 {selectedCourse.notices.map((n, idx) => (
                   <div
                     key={n.id || idx}
-                    className={`p-3 rounded-lg border transition-all ${
-                      idx === 0
+                    className={`p-3 rounded-lg border transition-all ${idx === 0
                         ? 'bg-red-50/40 border-red-200 shadow-2xs'
                         : 'bg-white border-slate-200'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <div className="flex items-center gap-1.5">
@@ -1264,7 +1253,7 @@ export const StudentCoursesPage: React.FC = () => {
 
   // LIST VIEW: ALL REGISTERED COURSES
   return (
-    <div className="space-y-4 max-w-5xl">
+    <div className="space-y-4 max-w-5xl mx-auto px-3.5 sm:px-4 py-3.5 sm:py-5 md:px-0 md:py-0 pb-24 md:pb-6">
       {/* Short Title Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -1280,28 +1269,27 @@ export const StudentCoursesPage: React.FC = () => {
       </div>
 
       {/* Minimal Search & Filter Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="relative flex-1 max-w-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="relative flex-1 max-w-full sm:max-w-xs">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search course..."
-            className="w-full pl-8 pr-2.5 py-1 text-xs bg-white border border-slate-200 rounded focus:outline-none focus:border-[#990000]"
+            className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#990000]"
           />
         </div>
 
-        <div className="flex items-center gap-1 text-xs">
+        <div className="flex items-center gap-1.5 text-xs">
           {(['ALL', 'REGULAR', 'RETAKE'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setFilterType(t)}
-              className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
-                filterType === t
-                  ? 'bg-slate-900 text-white font-bold'
+              className={`px-3 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${filterType === t
+                  ? 'bg-slate-900 text-white font-bold shadow-2xs'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
+                }`}
             >
               {t === 'ALL' ? 'All' : t === 'REGULAR' ? 'Regular' : 'Retake'}
             </button>
@@ -1310,7 +1298,7 @@ export const StudentCoursesPage: React.FC = () => {
       </div>
 
       {/* Courses List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         {filteredCourses.map((c) => {
           const isEligible = c.attendancePercentage >= 75;
           const grade = calculateProjectedGrade(c.assessmentPercentage);
@@ -1320,7 +1308,7 @@ export const StudentCoursesPage: React.FC = () => {
             <div
               key={c.courseCode}
               onClick={() => navigate(courseDetailUrl)}
-              className="bg-white rounded border border-slate-200 hover:border-[#990000] p-3.5 shadow-2xs hover:shadow-xs transition-all cursor-pointer group space-y-2.5"
+              className="bg-white rounded-xl border border-slate-200 hover:border-[#990000] p-4 shadow-2xs hover:shadow-xs transition-all cursor-pointer group space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -1333,11 +1321,10 @@ export const StudentCoursesPage: React.FC = () => {
                 </div>
 
                 <span
-                  className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border uppercase ${
-                    c.registrationType === 'REGULAR'
+                  className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border uppercase ${c.registrationType === 'REGULAR'
                       ? 'bg-slate-50 text-slate-600 border-slate-200'
                       : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
+                    }`}
                 >
                   {c.registrationType}
                 </span>

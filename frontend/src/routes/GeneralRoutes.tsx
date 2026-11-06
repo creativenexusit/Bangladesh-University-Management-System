@@ -21,6 +21,7 @@ import {
   AdministrationPageView,
   FacilityComingSoonPageView,
   BloodDonorsPageView,
+  FacultyPageView,
 } from '../pages/general';
 import { PublicTeacherProfilePage } from '../pages/teacher/PublicTeacherProfilePage';
 import { PublicStudentProfilePage } from '../pages/student/PublicStudentProfilePage';
@@ -69,6 +70,14 @@ export const GeneralRoutes = (
       element={
         <CampusSubpageWrapper activeTab="routine">
           <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/faculty"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <FacultyPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -152,14 +161,6 @@ export const GeneralRoutes = (
 
     {/* 7. Departments Directory & Detailed Views */}
     <Route
-      path="/department"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDirectoryPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
       path="/dept"
       element={
         <CampusSubpageWrapper activeTab="home">
@@ -167,11 +168,21 @@ export const GeneralRoutes = (
         </CampusSubpageWrapper>
       }
     />
+    <Route path="/department" element={<Navigate to="/dept" replace />} />
+    <Route path="/departments" element={<Navigate to="/dept" replace />} />
     <Route
-      path="/departments"
+      path="/dept/:deptCode"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <DepartmentDirectoryPageView />
+          <DepartmentDetailPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/dept/:deptCode/:tab"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <DepartmentDetailPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -185,22 +196,6 @@ export const GeneralRoutes = (
     />
     <Route
       path="/department/:deptCode/:tab"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDetailPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
-      path="/dept/:deptCode"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDetailPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
-      path="/dept/:deptCode/:tab"
       element={
         <CampusSubpageWrapper activeTab="home">
           <DepartmentDetailPageView />
@@ -225,6 +220,8 @@ export const GeneralRoutes = (
     />
 
     {/* 8. University Administration & Documents */}
+    <Route path="/adminstration" element={<Navigate to="/administration" replace />} />
+    <Route path="/adminstration/*" element={<Navigate to="/administration" replace />} />
     <Route
       path="/administration"
       element={

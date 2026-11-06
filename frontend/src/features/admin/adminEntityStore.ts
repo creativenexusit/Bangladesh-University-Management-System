@@ -1075,80 +1075,20 @@ export interface StudentAdminItem {
 
 const STORAGE_KEY_STUDENTS = 'dailycampus_admin_students_v1';
 
-export const INITIAL_STUDENTS: StudentAdminItem[] = [
-  {
-    id: 'std_01',
-    studentId: '20230104056',
-    name: 'Rahim Ahmed',
-    department: 'Computer Science & Engineering',
-    deptCode: 'CSE',
-    batch: '56',
-    section: 'A',
-    email: 'student@dailycampus.edu',
-    phone: '+880 1812-345678',
-    status: 'Active',
-  },
-  {
-    id: 'std_02',
-    studentId: '20230104057',
-    name: 'Sumaiya Akter',
-    department: 'Computer Science & Engineering',
-    deptCode: 'CSE',
-    batch: '56',
-    section: 'A',
-    email: 'sumaiya.cse@dailycampus.edu',
-    phone: '+880 1813-456789',
-    status: 'Active',
-  },
-  {
-    id: 'std_03',
-    studentId: '20230104058',
-    name: 'Tanvir Hossain',
-    department: 'Computer Science & Engineering',
-    deptCode: 'CSE',
-    batch: '56',
-    section: 'B',
-    email: 'tanvir.cse@dailycampus.edu',
-    phone: '+880 1814-567890',
-    status: 'Active',
-  },
-  {
-    id: 'std_04',
-    studentId: '20230205012',
-    name: 'Nusrat Jahan Mim',
-    department: 'Electrical & Electronic Engineering',
-    deptCode: 'EEE',
-    batch: '52',
-    section: 'A',
-    email: 'mim.eee@dailycampus.edu',
-    phone: '+880 1815-678901',
-    status: 'Active',
-  },
-  {
-    id: 'std_05',
-    studentId: '20220306024',
-    name: 'Farhan Kabir',
-    department: 'Business Administration',
-    deptCode: 'BBA',
-    batch: '48',
-    section: 'A',
-    email: 'farhan.bba@dailycampus.edu',
-    phone: '+880 1816-789012',
-    status: 'Active',
-  },
-];
+export const INITIAL_STUDENTS: StudentAdminItem[] = [];
 
 export const getAdminStudents = (): StudentAdminItem[] => {
-  if (typeof window === 'undefined') return INITIAL_STUDENTS;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_STUDENTS);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(INITIAL_STUDENTS));
-      return INITIAL_STUDENTS;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((s: StudentAdminItem) => !s.id?.startsWith('std_0'));
     }
-    return JSON.parse(raw);
+    return [];
   } catch {
-    return INITIAL_STUDENTS;
+    return [];
   }
 };
 
@@ -4659,71 +4599,21 @@ export interface DepartmentClearanceRecord {
 
 const STORAGE_KEY_CLEARANCE = 'dailycampus_dept_clearance_v1';
 
-export const INITIAL_CLEARANCE_RECORDS: DepartmentClearanceRecord[] = [
-  {
-    id: 'clr_56',
-    deptCode: 'CSE',
-    batchNumber: '56',
-    currentSemester: '6th Semester',
-    promotedSemester: '7th Semester',
-    enrolledStudents: 85,
-    clearedStudents: 83,
-    status: 'Ready',
-  },
-  {
-    id: 'clr_57',
-    deptCode: 'CSE',
-    batchNumber: '57',
-    currentSemester: '5th Semester',
-    promotedSemester: '6th Semester',
-    enrolledStudents: 92,
-    clearedStudents: 92,
-    status: 'Ready',
-  },
-  {
-    id: 'clr_58',
-    deptCode: 'CSE',
-    batchNumber: '58',
-    currentSemester: '4th Semester',
-    promotedSemester: '5th Semester',
-    enrolledStudents: 65,
-    clearedStudents: 61,
-    status: 'Pending Clearance',
-  },
-  {
-    id: 'clr_52_eee',
-    deptCode: 'EEE',
-    batchNumber: '52',
-    currentSemester: '7th Semester',
-    promotedSemester: '8th Semester',
-    enrolledStudents: 60,
-    clearedStudents: 60,
-    status: 'Ready',
-  },
-  {
-    id: 'clr_48_bba',
-    deptCode: 'BBA',
-    batchNumber: '48',
-    currentSemester: '8th Semester',
-    promotedSemester: 'Graduated / Degree Conferred',
-    enrolledStudents: 75,
-    clearedStudents: 75,
-    status: 'Ready',
-  },
-];
+export const INITIAL_CLEARANCE_RECORDS: DepartmentClearanceRecord[] = [];
 
 export const getDepartmentClearanceRecords = (deptCode?: string): DepartmentClearanceRecord[] => {
-  let list = INITIAL_CLEARANCE_RECORDS;
+  let list: DepartmentClearanceRecord[] = [];
   if (typeof window !== 'undefined') {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_CLEARANCE);
-      if (!raw) {
-        localStorage.setItem(STORAGE_KEY_CLEARANCE, JSON.stringify(INITIAL_CLEARANCE_RECORDS));
-      } else {
-        list = JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter((c: DepartmentClearanceRecord) => !c.id?.startsWith('clr_5') && !c.id?.startsWith('clr_4'));
+        }
       }
     } catch {
-      list = INITIAL_CLEARANCE_RECORDS;
+      list = [];
     }
   }
   if (deptCode && deptCode !== 'ALL') {
@@ -4777,3 +4667,155 @@ export const promoteBatchInDepartment = (recordId: string): DepartmentClearanceR
 
 
 
+
+
+// ─── DEPARTMENT CLUBS & OFFICES (TODO-STYLE CRUD WITH LOCAL PERSISTENCE) ─────────────
+
+export interface DepartmentClubContact {
+  name: string;
+  phone: string;
+}
+
+export interface DepartmentClubItem {
+  id: string;
+  deptCode: string; // 'CSE', 'EEE', etc.
+  name: string;
+  facebookUrl?: string;
+  youtubeUrl?: string;
+  websiteUrl?: string;
+  contact1: DepartmentClubContact;
+  contact2: DepartmentClubContact;
+}
+
+export interface DepartmentOfficeStaffItem {
+  id: string;
+  deptCode: string;
+  name: string;
+  phone: string;
+  designation: string;
+}
+
+export const STORAGE_KEY_CLUBS = 'bu_department_clubs_v1';
+export const STORAGE_KEY_OFFICES = 'bu_department_office_staff_v1';
+
+export const INITIAL_DEPARTMENT_CLUBS: DepartmentClubItem[] = [];
+
+export const INITIAL_DEPARTMENT_OFFICE_STAFF: DepartmentOfficeStaffItem[] = [];
+
+export const getDepartmentClubsFromStore = (deptCode?: string): DepartmentClubItem[] => {
+  let list: DepartmentClubItem[] = [];
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_CLUBS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter((c: DepartmentClubItem) => !c.id?.startsWith('club_cse_'));
+        }
+      }
+    } catch {
+      list = [];
+    }
+  }
+  if (deptCode && deptCode !== 'ALL') {
+    const clean = deptCode.toLowerCase().trim();
+    return list.filter(c => c.deptCode.toLowerCase().trim() === clean);
+  }
+  return list;
+};
+
+export const saveDepartmentClub = (club: Omit<DepartmentClubItem, 'id'> & { id?: string }): DepartmentClubItem => {
+  const list = getDepartmentClubsFromStore();
+  const id = club.id || `club_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const record: DepartmentClubItem = {
+    ...club,
+    id,
+    deptCode: (club.deptCode || 'CSE').toUpperCase().trim(),
+    name: (club.name || '').trim(),
+    contact1: {
+      name: (club.contact1?.name || '').trim(),
+      phone: (club.contact1?.phone || '').trim(),
+    },
+    contact2: {
+      name: (club.contact2?.name || '').trim(),
+      phone: (club.contact2?.phone || '').trim(),
+    },
+  };
+
+  const idx = list.findIndex(c => c.id === id);
+  if (idx !== -1) {
+    list[idx] = record;
+  } else {
+    list.unshift(record);
+  }
+  localStorage.setItem(STORAGE_KEY_CLUBS, JSON.stringify(list));
+  notifyStoreUpdate();
+  return record;
+};
+
+export const deleteDepartmentClub = (id: string): boolean => {
+  const list = getDepartmentClubsFromStore();
+  const filtered = list.filter(c => c.id !== id);
+  if (filtered.length !== list.length) {
+    localStorage.setItem(STORAGE_KEY_CLUBS, JSON.stringify(filtered));
+    notifyStoreUpdate();
+    return true;
+  }
+  return false;
+};
+
+export const getDepartmentOfficesFromStore = (deptCode?: string): DepartmentOfficeStaffItem[] => {
+  let list: DepartmentOfficeStaffItem[] = [];
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_OFFICES);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter((s: DepartmentOfficeStaffItem) => !s.id?.startsWith('staff_cse_'));
+        }
+      }
+    } catch {
+      list = [];
+    }
+  }
+  if (deptCode && deptCode !== 'ALL') {
+    const clean = deptCode.toLowerCase().trim();
+    return list.filter(s => s.deptCode.toLowerCase().trim() === clean);
+  }
+  return list;
+};
+
+export const saveDepartmentOfficeStaff = (staff: Omit<DepartmentOfficeStaffItem, 'id'> & { id?: string }): DepartmentOfficeStaffItem => {
+  const list = getDepartmentOfficesFromStore();
+  const id = staff.id || `staff_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const record: DepartmentOfficeStaffItem = {
+    ...staff,
+    id,
+    deptCode: (staff.deptCode || 'CSE').toUpperCase().trim(),
+    name: (staff.name || '').trim(),
+    phone: (staff.phone || '').trim(),
+    designation: (staff.designation || '').trim(),
+  };
+
+  const idx = list.findIndex(s => s.id === id);
+  if (idx !== -1) {
+    list[idx] = record;
+  } else {
+    list.unshift(record);
+  }
+  localStorage.setItem(STORAGE_KEY_OFFICES, JSON.stringify(list));
+  notifyStoreUpdate();
+  return record;
+};
+
+export const deleteDepartmentOfficeStaff = (id: string): boolean => {
+  const list = getDepartmentOfficesFromStore();
+  const filtered = list.filter(s => s.id !== id);
+  if (filtered.length !== list.length) {
+    localStorage.setItem(STORAGE_KEY_OFFICES, JSON.stringify(filtered));
+    notifyStoreUpdate();
+    return true;
+  }
+  return false;
+};

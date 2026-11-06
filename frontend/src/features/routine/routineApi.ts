@@ -78,6 +78,39 @@ export interface ExamRoutineSlot {
   academicYear: string;
 }
 
+export interface BusSchedule {
+  _id: string;
+  busNumber: string;
+  routeTitle: string;
+  scheduleCategory?: 'REGULAR' | 'EXAM_MIDTERM' | 'SPECIAL';
+  effectiveDates?: string;
+  dayGroup: string;
+  operatingDays?: string[];
+  direction: 'PERMANENT_TO_MAIN' | 'MAIN_TO_PERMANENT' | 'CITY_PICKUP' | 'CITY_DROP';
+  shift?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'SHUTTLE';
+  departureTime: string;
+  startPoint: string;
+  endPoint: string;
+  stops: string[];
+  driverName: string;
+  driverPhone: string;
+  note?: string;
+  order?: number;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DELAYED';
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BusDriver {
+  _id: string;
+  name: string;
+  phone: string;
+  assignedBus?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ExamRoutineUpsertPayload {
   departmentId: string;
   batchId: string;
@@ -211,6 +244,88 @@ export const routineApi = apiSlice.injectEndpoints({
       query: (body) => ({ url: '/routine/exam-schedule/publish', method: 'POST', body }),
       invalidatesTags: ['Routine'],
     }),
+
+    // Bus Schedules
+    getBusSchedules: builder.query<
+      { success: boolean; count: number; schedules: BusSchedule[] },
+      { dayGroup?: string; direction?: string; status?: string } | void
+    >({
+      query: (params) => {
+        const queryParams = new URLSearchParams();
+        if (params?.dayGroup && params.dayGroup !== 'ALL') queryParams.append('dayGroup', params.dayGroup);
+        if (params?.direction && params.direction !== 'ALL') queryParams.append('direction', params.direction);
+        if (params?.status && params.status !== 'ALL') queryParams.append('status', params.status);
+        const qs = queryParams.toString();
+        return `/routine/bus-schedules${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Routine'],
+    }),
+
+    getBusScheduleById: builder.query<{ success: boolean; schedule: BusSchedule }, string>({
+      query: (id) => `/routine/bus-schedules/${id}`,
+      providesTags: ['Routine'],
+    }),
+
+    createBusSchedule: builder.mutation<{ success: boolean; schedule: BusSchedule }, Partial<BusSchedule>>({
+      query: (body) => ({
+        url: '/routine/bus-schedules',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    updateBusSchedule: builder.mutation<
+      { success: boolean; schedule: BusSchedule },
+      { id: string } & Partial<BusSchedule>
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/routine/bus-schedules/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    deleteBusSchedule: builder.mutation<{ success: boolean; message: string }, string>({
+      query: (id) => ({
+        url: `/routine/bus-schedules/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    // Bus Drivers
+    getBusDrivers: builder.query<{ success: boolean; count: number; drivers: BusDriver[] }, void>({
+      query: () => '/routine/bus-drivers',
+      providesTags: ['Routine'],
+    }),
+
+    createBusDriver: builder.mutation<{ success: boolean; driver: BusDriver }, Partial<BusDriver>>({
+      query: (body) => ({
+        url: '/routine/bus-drivers',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    updateBusDriver: builder.mutation<{ success: boolean; driver: BusDriver }, { id: string } & Partial<BusDriver>>({
+      query: ({ id, ...body }) => ({
+        url: `/routine/bus-drivers/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['Routine'],
+    }),
+
+    deleteBusDriver: builder.mutation<{ success: boolean; message: string }, string>({
+      query: (id) => ({
+        url: `/routine/bus-drivers/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Routine'],
+    }),
   }),
 });
 
@@ -227,4 +342,13 @@ export const {
   useUpsertExamSlotMutation,
   useDeleteExamSlotMutation,
   useBulkPublishExamsMutation,
+  useGetBusSchedulesQuery,
+  useGetBusScheduleByIdQuery,
+  useCreateBusScheduleMutation,
+  useUpdateBusScheduleMutation,
+  useDeleteBusScheduleMutation,
+  useGetBusDriversQuery,
+  useCreateBusDriverMutation,
+  useUpdateBusDriverMutation,
+  useDeleteBusDriverMutation,
 } = routineApi;

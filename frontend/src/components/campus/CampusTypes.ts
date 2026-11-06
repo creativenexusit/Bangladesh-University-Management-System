@@ -130,14 +130,42 @@ export const resolveDeptCodeFromProfile = (deptInput?: string): string => {
 
 export const getStudentRoutineUrl = (): string => {
   try {
+    const savedAuth = localStorage.getItem('dailycampus_auth');
+    if (savedAuth) {
+      const auth = JSON.parse(savedAuth);
+      const prof = auth?.profile;
+      const user = auth?.user;
+      if (prof || user) {
+        const rawDept =
+          prof?.departmentId?.shortCode ||
+          prof?.deptCode ||
+          prof?.department ||
+          user?.departmentCode ||
+          'CSE';
+        const deptCode = resolveDeptCodeFromProfile(rawDept);
+        const rawBatch =
+          prof?.currentBatchId?.batchCode ||
+          prof?.currentBatchId?.batchName ||
+          prof?.currentBatch ||
+          prof?.batchCode ||
+          prof?.batch;
+        const cleanBatch = rawBatch ? String(rawBatch).replace(/\D/g, '') : '';
+        const rawSection = prof?.currentSection || prof?.section || 'A';
+        const section = String(rawSection).trim().toUpperCase() || 'A';
+        const batch = cleanBatch || '65';
+        return `/routine/dept-${deptCode}/batch-${batch}/section-${section}`;
+      }
+    }
     const saved = localStorage.getItem('dailycampus_user_profile');
     if (saved) {
       const p = JSON.parse(saved);
       const deptCode = resolveDeptCodeFromProfile(p.dept || p.department);
-      const batch = (p.batch || '56').trim();
-      const section = (p.section || 'A').trim().toUpperCase();
-      return `/routine/dept=${deptCode}/batch=${batch}/section=${section}`;
+      const rawBatch = p.batch || p.batchCode || p.batchNumber;
+      const cleanBatch = rawBatch ? String(rawBatch).replace(/\D/g, '') : '';
+      const batch = cleanBatch || '65';
+      const section = (p.section || 'A').toString().trim().toUpperCase();
+      return `/routine/dept-${deptCode}/batch-${batch}/section-${section}`;
     }
   } catch {}
-  return '/routine/dept=cse/batch=56/section=A';
+  return '/routine/dept-cse/batch-65/section-A';
 };

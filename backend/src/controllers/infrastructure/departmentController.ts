@@ -34,6 +34,7 @@ export class DepartmentController {
         headContact,
         email,
         headEmail,
+        description,
         building,
         status,
         studentsCount,
@@ -119,6 +120,7 @@ export class DepartmentController {
         headContact,
         email,
         headEmail,
+        description,
         building,
         status,
         studentsCount,
@@ -155,6 +157,7 @@ export class DepartmentController {
       if (email !== undefined || headEmail !== undefined) {
         dept.email = email !== undefined ? email : headEmail;
       }
+      if (description !== undefined) dept.description = description;
       if (building !== undefined) dept.building = building;
       if (status !== undefined) dept.status = status;
       if (studentsCount !== undefined) dept.studentsCount = Number(studentsCount);

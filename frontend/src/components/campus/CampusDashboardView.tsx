@@ -144,7 +144,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
     } else if (action === 'portal') {
       window.open('https://busmsportal.azurewebsites.net/LoginPage.aspx', '_blank', 'noopener,noreferrer');
     } else if (action === 'dept') {
-      navigate('/departments');
+      navigate('/dept');
     } else if (action === 'admin') {
       navigate('/administration');
     }
@@ -237,7 +237,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                       'noopener,noreferrer'
                     )
                   }
-                  onOpenDepartment={() => navigate('/departments')}
+                  onOpenDepartment={() => navigate('/dept')}
                   onOpenAdmin={() => navigate('/administration')}
                 />
 

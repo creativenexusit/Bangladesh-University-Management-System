@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { logout } from '../../features/identity/authSlice';
@@ -94,7 +94,7 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
     { label: 'Exam Routine', path: '/routine', icon: BookOpen },
     { label: 'Notice Board', path: '/notices', icon: FileText },
     { label: 'Directory', path: '/directory', icon: Phone },
-    { label: 'Departments', path: '/departments', icon: Building2 },
+    { label: 'Departments', path: '/dept', icon: Building2 },
   ];
 
   const searchableItems: QuickSearchItem[] = [
@@ -103,7 +103,8 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
     { title: 'Exam Routine Summer 2026', category: 'Routine', path: '/routine' },
     { title: 'Campus Bus Schedule & Live Map', category: 'Transport', path: '/bus' },
     { title: 'Latest Academic Notices', category: 'Notices', path: '/notices' },
-    { title: 'Department Directory (CSE, EEE, BBA)', category: 'Academic', path: '/departments' },
+    { title: 'Department Directory (CSE, EEE, BBA)', category: 'Academic', path: '/dept' },
+    { title: 'Faculty & Teacher Directory (Class Routine)', category: 'Faculty', path: '/faculty' },
     { title: 'Faculty & Teacher Contacts', category: 'Directory', path: '/directory' },
     { title: 'University Administration & Officials', category: 'Administration', path: '/administration' },
     { title: 'Central Student Portal Login', category: 'Portal', path: '/login' },
