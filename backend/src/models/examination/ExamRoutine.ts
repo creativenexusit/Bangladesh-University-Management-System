@@ -74,22 +74,22 @@ const examRoutineSchema = new Schema<IExamRoutine>(
     endTime: { type: String, default: '11:30' },
 
     batchId: { type: Schema.Types.ObjectId, ref: 'Batch', required: false, index: true },
-    batch: { type: String, default: '70', index: true },
-    section: { type: String, default: 'A', index: true },
+    batch: { type: String, default: '', index: true },
+    section: { type: String, default: '', index: true },
 
     courseAssignmentId: { type: Schema.Types.ObjectId, ref: 'CourseAssignment', required: false },
-    courseCode: { type: String, required: true, index: true },
+    courseCode: { type: String, default: '', index: true },
     courseTitle: { type: String, default: '' },
 
     roomId: { type: Schema.Types.ObjectId, ref: 'Room', required: false, index: true },
-    roomCode: { type: String, required: true, index: true },
+    roomCode: { type: String, default: '', index: true },
 
     invigilatorId: { type: Schema.Types.ObjectId, ref: 'TeacherProfile', default: null },
     invigilator: { type: String, default: '', index: true },
     invigilatorCode: { type: String, default: '' },
     coInvigilators: { type: String, default: '' },
 
-    studentCount: { type: Number, default: 30 },
+    studentCount: { type: Number, default: 0 },
     colorTag: { type: String, default: '#00c000' },
     status: {
       type: String,

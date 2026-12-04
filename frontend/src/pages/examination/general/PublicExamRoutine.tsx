@@ -97,89 +97,144 @@ export const PublicExamRoutine: React.FC<PublicExamRoutineProps> = ({ exams, sel
       </div>
 
       {/* Official Signature Excel Layout (Exact Replica of Uploaded Image) */}
-      <div className="bg-white border-2 border-black shadow-sm overflow-x-auto" style={{ minWidth: '920px' }}>
-        {/* Header 1: Exam Title (Light Blue background #d9e1f2) */}
-        <div className="bg-[#d9e1f2] border-b border-black py-1.5 px-4 text-center">
-          <h2 className="text-sm sm:text-base font-black text-black tracking-wide uppercase">
-            {exams[0]?.examTitle || 'Mid Term Exam Routine, Fall 2026'}
+      <div className="bg-white border border-gray-400 rounded-xl shadow-xs overflow-hidden" style={{ minWidth: '920px' }}>
+        {/* Header 1: Exam Title */}
+        <div className="bg-gray-100 border-b border-gray-300 py-2 px-4 text-center">
+          <h2 className="text-sm sm:text-base font-bold text-gray-900 tracking-wide uppercase">
+            {exams[0]?.examTitle || 'Mid Term Exam Routine, Fall 2026'} — {selectedDept}, BU
           </h2>
         </div>
 
-        {/* Header 2: Dept, Institution */}
-        <div className="bg-[#d9e1f2] border-b border-black py-1 px-4 text-center">
-          <h3 className="text-xs sm:text-sm font-extrabold text-black tracking-wider uppercase">
-            {selectedDept}, BU
-          </h3>
-        </div>
-
-        {/* Header 3: Day, Date, Day of Week */}
-        <div className="bg-[#d9e1f2] border-b-2 border-black py-1 px-4 text-center">
-          <h4 className="text-xs sm:text-sm font-extrabold text-black tracking-tight">
-            {activeSheetMeta?.dayNumber || selectedSheetKey}, Date: {activeSheetMeta?.date || ''}
-            {activeSheetMeta?.dayOfWeek ? `, ${activeSheetMeta.dayOfWeek}` : ''}
+        {/* Header 2: Date, Day of Week */}
+        <div className="bg-gray-50 border-b border-gray-300 py-1.5 px-4 text-center">
+          <h4 className="text-xs sm:text-sm font-semibold text-gray-800 tracking-tight font-mono">
+            Date: {activeSheetMeta?.date || ''}{activeSheetMeta?.dayOfWeek ? `, ${activeSheetMeta.dayOfWeek}` : ''}
           </h4>
         </div>
 
-        {/* Multi-Slot Grid Layout (Side-by-Side like in Image) */}
+        {/* Multi-Shift Table Layout — Vertically Stacked (niche niche asbe) */}
         {slotsGrouped.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">
             No exams scheduled for this date.
           </div>
         ) : (
-          <div
-            className="grid divide-x-2 divide-black"
-            style={{ gridTemplateColumns: `repeat(${slotsGrouped.length}, minmax(0, 1fr))` }}
-          >
-            {slotsGrouped.map((grp, colIdx) => (
-              <div key={colIdx} className="flex flex-col">
-                {/* Program Header Row (Bright Green #00c000 / #00ff00) */}
-                <div className="bg-[#00c000] text-black font-extrabold text-center py-1 px-2 border-b border-black text-xs">
-                  {grp.program}
-                </div>
+          <div className="divide-y-4 divide-black">
+            {slotsGrouped.map((grp, shiftIdx) => {
+              // Compute spans for Room
+              const roomSpans: { rowSpan: number; isHidden: boolean }[] = grp.items.map(() => ({
+                rowSpan: 1,
+                isHidden: false,
+              }));
+              let i = 0;
+              while (i < grp.items.length) {
+                const currentRoom = (grp.items[i].roomCode || '').trim().toLowerCase();
+                if (!currentRoom) {
+                  i++;
+                  continue;
+                }
+                let count = 1;
+                let j = i + 1;
+                while (j < grp.items.length && (grp.items[j].roomCode || '').trim().toLowerCase() === currentRoom) {
+                  count++;
+                  j++;
+                }
+                if (count > 1) {
+                  roomSpans[i] = { rowSpan: count, isHidden: false };
+                  for (let k = i + 1; k < j; k++) {
+                    roomSpans[k] = { rowSpan: 0, isHidden: true };
+                  }
+                }
+                i = j;
+              }
 
-                {/* Time Slot Header Row (Bright Green) */}
-                <div className="bg-[#00c000] text-black font-black text-center py-1 px-2 border-b border-black text-xs font-mono">
-                  {grp.timeSlot}
-                </div>
-
-                {/* Column Headers (Bright Green) */}
-                <div className="bg-[#00c000] text-black font-bold text-center border-b border-black grid grid-cols-12 text-[10px] uppercase">
-                  <div className="col-span-3 py-1 px-1 border-r border-black font-bold">Course Code</div>
-                  <div className="col-span-2 py-1 px-0.5 border-r border-black font-bold">Batch</div>
-                  <div className="col-span-4 py-1 px-1 border-r border-black font-bold">Name of Invigilators</div>
-                  <div className="col-span-2 py-1 px-1 border-r border-black font-bold">Room</div>
-                  <div className="col-span-1 py-1 px-0.5 font-bold">No. of Student</div>
-                </div>
-
-                  {/* Slot Items — Taller & Clearer (row gula ektu boro) */}
-                  <div className="divide-y divide-black">
-                    {grp.items.map((item, itemIdx) => (
-                      <div key={itemIdx} className="grid grid-cols-12 text-xs bg-white hover:bg-amber-50/50 items-stretch min-h-[58px]">
-                        <div className="col-span-3 py-3 px-1.5 border-r border-black font-mono font-black text-slate-900 text-center flex items-center justify-center text-xs sm:text-sm">
-                          {item.courseCode}
-                        </div>
-                        <div className="col-span-2 py-3 px-1 border-r border-black font-black text-slate-900 text-center flex items-center justify-center text-xs sm:text-sm">
-                          {item.batch}
-                        </div>
-                        <div className="col-span-4 py-3 px-2 border-r border-black text-xs leading-tight flex flex-col justify-center">
-                          <span className="font-bold text-slate-900">{item.invigilator}</span>
-                          {item.coInvigilators && (
-                            <span className="text-[#cc0000] font-black text-xs mt-1">
-                              {item.coInvigilators}
-                            </span>
-                          )}
-                        </div>
-                        <div className="col-span-2 py-3 px-1.5 border-r border-black font-black text-slate-900 text-center flex items-center justify-center text-xs">
-                          {item.roomCode}
-                        </div>
-                        <div className="col-span-1 py-3 px-0.5 font-black text-slate-900 text-center flex items-center justify-center font-mono text-xs">
-                          {item.studentCount}
-                        </div>
-                      </div>
-                    ))}
+              return (
+                <div key={shiftIdx} className="bg-white">
+                  {/* Shift Program Header (Clean modern website design) */}
+                  <div className="bg-gray-100 text-gray-900 font-bold text-center py-2 px-4 border-b border-gray-400 text-xs sm:text-sm uppercase tracking-wide">
+                    {grp.program}
                   </div>
-              </div>
-            ))}
+
+                  {/* Shift Time Slot Header (Clean modern website design) */}
+                  <div className="bg-gray-50 text-gray-800 font-bold text-center py-1.5 px-4 border-b border-gray-300 text-xs sm:text-sm font-mono">
+                    {grp.timeSlot}
+                  </div>
+
+                  {/* Table with Native HTML rowSpan */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse border-b border-gray-400 text-left table-fixed">
+                      <thead>
+                        <tr className="bg-gray-100 text-gray-900 font-bold border-b border-gray-400 text-xs uppercase tracking-wide">
+                          <th className="w-1/5 py-2 px-3 text-center border-r border-gray-400 font-bold">Course Code</th>
+                          <th className="w-20 py-2 px-2 text-center border-r border-gray-400 font-bold">Batch</th>
+                          <th className="w-2/5 py-2 px-4 border-r border-gray-400 font-bold">Name of Invigilators</th>
+                          <th className="w-1/6 py-2 px-3 text-center border-r border-gray-400 font-bold">Room</th>
+                          <th className="w-24 py-2 px-2 text-center font-bold">No. of Student</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-black bg-white">
+                        {grp.items.map((item, itemIdx) => {
+                          const rSpan = roomSpans[itemIdx];
+
+                          return (
+                            <tr key={itemIdx} className="hover:bg-amber-50/40 transition-colors">
+                              {/* Course Code */}
+                              <td className="border-r border-black py-3 px-3 text-center">
+                                <div className="font-mono font-black text-sm text-slate-900">{item.courseCode || '—'}</div>
+                                {item.courseTitle && item.courseTitle !== item.courseCode && (
+                                  <div className="text-[11px] font-sans font-medium text-slate-500 truncate max-w-[200px] mx-auto mt-0.5">
+                                    {item.courseTitle}
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Batch */}
+                              <td className="border-r border-black py-3 px-2 text-center">
+                                <div className="font-black text-base text-slate-900">{item.batch || '—'}</div>
+                                {item.section && (
+                                  <div className="text-[11px] font-bold text-slate-500">Sec: {item.section}</div>
+                                )}
+                              </td>
+
+                              {/* Name of Invigilators */}
+                              <td className="border-r border-black py-3 px-4 text-xs leading-relaxed">
+                                <div className="font-bold text-slate-900 text-sm">{item.invigilator || '—'}</div>
+                                {item.coInvigilators && (
+                                  <div className="text-[#cc0000] font-black text-xs mt-1">{item.coInvigilators}</div>
+                                )}
+                              </td>
+
+                              {/* Room (Native rowSpan) */}
+                              {!rSpan.isHidden && (
+                                <td
+                                  rowSpan={rSpan.rowSpan}
+                                  className={`border-r border-black py-3 px-3 text-center ${
+                                    rSpan.rowSpan > 1 ? 'bg-amber-50/50' : ''
+                                  }`}
+                                >
+                                  <span className="font-black text-xs sm:text-sm text-slate-900">
+                                    {item.roomCode || '—'}
+                                  </span>
+                                  {rSpan.rowSpan > 1 && (
+                                    <span className="block text-[10px] font-bold text-amber-800 mt-0.5">
+                                      [Merged {rSpan.rowSpan} Rows]
+                                    </span>
+                                  )}
+                                </td>
+                              )}
+
+                              {/* No. of Student */}
+                              <td className="py-3 px-2 text-center font-black font-mono text-sm text-slate-900">
+                                {item.studentCount && item.studentCount > 0 ? item.studentCount : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

@@ -84,7 +84,39 @@ export const GeneralRoutes = (
       }
     />
 
-    {/* 2.5 Exam Routine Public Views */}
+    {/* 2.5 Exam Routine Public Views (/exam and /exam-routine) */}
+    <Route
+      path="/exam"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
     <Route
       path="/exam-routine"
       element={

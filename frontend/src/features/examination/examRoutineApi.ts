@@ -125,3 +125,4 @@ export const {
   useBulkPublishExamRoutinesMutation,
   useSeedExcelExamRoutinesMutation,
 } = examRoutineApi;
+
