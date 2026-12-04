@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { logout } from '../../features/identity/authSlice';
 import { BrandLogo } from '../common/BrandLogo';
+import { AppDownloadModal } from '../campus/AppDownloadModal';
 import {
   Search,
   LogIn,
@@ -36,6 +37,7 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
   const { user, isAuthenticated } = useAppSelector(state => state.auth);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAppModalOpen, setIsAppModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,14 +76,7 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
   };
 
   const handleDownloadAppClick = () => {
-    if (location.pathname === '/') {
-      const el = document.getElementById('app-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
-    }
-    navigate('/#app-section');
+    setIsAppModalOpen(true);
   };
 
   const isCurrent = (path: string) => location.pathname === path;
@@ -91,7 +86,7 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
     { label: 'Class Routine', path: '/routine', icon: Clock },
     { label: 'Bus Schedule', path: '/bus', icon: Bus },
     { label: 'Campus Life', path: '/campus-life', icon: Trophy },
-    { label: 'Exam Routine', path: '/routine', icon: BookOpen },
+    { label: 'Exam Routine', path: '/exam', icon: BookOpen },
     { label: 'Notice Board', path: '/notices', icon: FileText },
     { label: 'Directory', path: '/directory', icon: Phone },
     { label: 'Departments', path: '/dept', icon: Building2 },
@@ -172,9 +167,9 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
 
               {/* About Link */}
               <button
-                onClick={() => navigate('/administration')}
+                onClick={() => navigate('/about')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  isCurrent('/administration')
+                  isCurrent('/about')
                     ? 'bg-white/25 text-white font-bold shadow-2xs'
                     : 'text-white/95 hover:text-white hover:bg-white/15'
                 }`}
@@ -373,6 +368,8 @@ export const UnifiedDesktopNavbar: React.FC<UnifiedDesktopNavbarProps> = ({ clas
           </div>
         </div>
       )}
+
+      <AppDownloadModal isOpen={isAppModalOpen} onClose={() => setIsAppModalOpen(false)} />
     </>
   );
 };

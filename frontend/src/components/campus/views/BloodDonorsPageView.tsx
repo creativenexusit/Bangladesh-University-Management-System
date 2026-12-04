@@ -203,83 +203,89 @@ export const BloodDonorsPageView: React.FC = () => {
         </div>
       )}
 
-      <div className="w-full max-w-4xl mx-auto px-4 py-4 sm:py-6 space-y-3 sm:space-y-4">
-        {/* 1. Header: Back Button + Title + Reminder Icon + Total Count */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate(-1)}
-              className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200 transition-colors shadow-2xs cursor-pointer shrink-0"
-              title="Back"
-              aria-label="Back"
-            >
-              <ArrowLeft className="w-4 h-4 text-slate-700" />
-            </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-                <Droplet className="w-4 h-4 text-[#990000] fill-[#990000]" />
-                <span>Blood Donors</span>
-              </h1>
+      {/* Sticky Top Header + Search & Blood Group Filter */}
+      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="w-full max-w-4xl mx-auto px-4 py-3 space-y-2.5">
+          {/* 1. Header: Back Button + Title + Reminder Icon + Total Count */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(-1)}
+                className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200 transition-colors shadow-2xs cursor-pointer shrink-0"
+                title="Back"
+                aria-label="Back"
+              >
+                <ArrowLeft className="w-4 h-4 text-slate-700" />
+              </button>
+              <div>
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+                  <Droplet className="w-4 h-4 text-[#990000] fill-[#990000]" />
+                  <span>Blood Donors</span>
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowNoticeModal(true)}
+                className="text-[11px] text-[#990000] hover:text-[#800000] bg-red-50 hover:bg-red-100 border border-red-100 px-2.5 py-1 rounded-full font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                title="মানবিক বার্তা পড়ুন"
+              >
+                <HeartHandshake className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">মানবিক বার্তা</span>
+              </button>
+
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold font-mono">
+                <Users className="w-3.5 h-3.5" />
+                <span>{filteredDonors.length} Donors</span>
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowNoticeModal(true)}
-              className="text-[11px] text-[#990000] hover:text-[#800000] bg-red-50 hover:bg-red-100 border border-red-100 px-2.5 py-1 rounded-full font-bold flex items-center gap-1 transition-colors cursor-pointer"
-              title="মানবিক বার্তা পড়ুন"
-            >
-              <HeartHandshake className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">মানবিক বার্তা</span>
-            </button>
+          {/* 2. Same Line: Search Input (Large) + Blood Group Filter Dropdown (Short) */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Search Input Bar (Large) */}
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by student name, dept, batch, sec or phone..."
+                className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#990000]/20 focus:border-[#990000] transition-all"
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold font-mono">
-              <Users className="w-3.5 h-3.5" />
-              <span>{filteredDonors.length} Donors</span>
-            </span>
-          </div>
-        </div>
-
-        {/* 2. Same Line: Search Input (Large) + Blood Group Filter Dropdown (Short) */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Search Input Bar (Large) */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by student name, dept, batch, sec or phone..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#990000]/20 focus:border-[#990000] shadow-2xs transition-all"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-                aria-label="Clear search"
+            {/* Blood Group Filter Dropdown (Short) */}
+            <div className="relative shrink-0 w-32 sm:w-36">
+              <select
+                value={selectedGroup}
+                onChange={(e) => setSelectedGroup(e.target.value)}
+                className="w-full appearance-none pl-3 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#990000]/20 focus:border-[#990000] transition-all cursor-pointer"
               >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Blood Group Filter Dropdown (Short) */}
-          <div className="relative shrink-0 w-32 sm:w-36">
-            <select
-              value={selectedGroup}
-              onChange={(e) => setSelectedGroup(e.target.value)}
-              className="w-full appearance-none pl-3 pr-8 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#990000]/20 focus:border-[#990000] shadow-2xs transition-all cursor-pointer"
-            >
-              <option value="ALL">All Groups</option>
-              {BLOOD_GROUPS.filter((bg) => bg !== 'ALL').map((bg) => (
-                <option key={bg} value={bg}>
-                  {bg} ({countsByGroup[bg] || 0})
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <option value="ALL">All Groups</option>
+                {BLOOD_GROUPS.filter((bg) => bg !== 'ALL').map((bg) => (
+                  <option key={bg} value={bg}>
+                    {bg} ({countsByGroup[bg] || 0})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
         </div>
+      </div>
+
+      <div className="w-full max-w-4xl mx-auto px-4 py-4 sm:py-5 space-y-3 sm:space-y-4">
 
         {/* 4. Donors Cards Grid */}
         {isLoading && donorsList.length === 0 ? (

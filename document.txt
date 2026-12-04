@@ -20,12 +20,20 @@ Dept Head (CSE)	Official Email	sadiq.iqbal@bu.edu.bd	teacher123 (বা password
 
 
 1. 
-Academic 
-( routine , exam , bus , portal , deptment , admistration)
-Campus Facilities
-( blood , club, Jobs, hostal, alumni, feculty )
-social medial 
-(facebook page , youtube , linkindin , instragram , email , x )  
+student hole eta 
+    Academic 
+    ( routine , exam , bus , portal , deptment , admistration)
+    Campus Facilities
+    ( blood , club, Jobs, hostal, alumni, feculty )
+    social medial 
+    (facebook page , youtube , linkindin , instragram , email , x )  
+teacher  hole eta
+     Academic 
+    ( routine , exam , bus , my course , deptment , admistration)
+    Campus Facilities
+    ( blood , club, Jobs, hostal, alumni, feculty )
+    social medial 
+    (facebook page , youtube , linkindin , instragram , email , x )  
 
 ei gula short kore asbe 3 ta kore both mobile and big screen
 
@@ -35,4 +43,15 @@ ei gula short kore asbe 3 ta kore both mobile and big screen
 
 4. check exam routine system is totally working on student teacher perspective also dept head cordinator admin can control everything all is functional 
 
-5. 
+5. zei gula offline e thakar kotha oi gula zate porperly kaj kore like exam , routine , attendace sob kichu just online async hoye jabe se auto updated ta cole asbe
+
+6. check search systen is properly working 
+
+7. also unused files and folder delete 
+
+8. check full project and give me find the bug and fixed it also suggest me how to make it production ready
+
+
+
+1. kno zate demo data na thake sob live data asbe 
+2. 

@@ -18,6 +18,10 @@ import {
   saveDepartmentClub,
   deleteDepartmentClub,
 } from '../../../../features/admin/adminEntityStore';
+import {
+  useUpsertCampusClubMutation,
+  useDeleteCampusClubMutation,
+} from '../../../../features/campus/campusApi';
 
 interface ClubsTabProps {
   deptCode: string;
@@ -28,6 +32,8 @@ export const ClubsTab: React.FC<ClubsTabProps> = ({ deptCode }) => {
   const [clubsList, setClubsList] = useState<DepartmentClubItem[]>(() =>
     getDepartmentClubsFromStore(normDept)
   );
+  const [upsertCampusClub] = useUpsertCampusClubMutation();
+  const [deleteCampusClubApi] = useDeleteCampusClubMutation();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -79,6 +85,9 @@ export const ClubsTab: React.FC<ClubsTabProps> = ({ deptCode }) => {
   const handleDelete = (id: string) => {
     if (window.confirm('Are you sure you want to delete this club?')) {
       deleteDepartmentClub(id);
+      if (!id.startsWith('club_')) {
+        deleteCampusClubApi(id).catch(() => {});
+      }
       refreshList();
     }
   };
@@ -87,7 +96,7 @@ export const ClubsTab: React.FC<ClubsTabProps> = ({ deptCode }) => {
     e.preventDefault();
     if (!clubName.trim()) return;
 
-    saveDepartmentClub({
+    const payload = {
       id: editingId || undefined,
       deptCode: normDept,
       name: clubName.trim(),
@@ -102,7 +111,13 @@ export const ClubsTab: React.FC<ClubsTabProps> = ({ deptCode }) => {
         name: contact2Name.trim(),
         phone: contact2Phone.trim(),
       },
-    });
+    };
+
+    saveDepartmentClub(payload);
+    upsertCampusClub({
+      ...payload,
+      id: editingId && !editingId.startsWith('club_') ? editingId : undefined,
+    }).catch(() => {});
 
     resetForm();
     refreshList();

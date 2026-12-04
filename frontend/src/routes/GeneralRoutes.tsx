@@ -27,6 +27,9 @@ import {
 import { PublicTeacherProfilePage } from '../pages/teacher/PublicTeacherProfilePage';
 import { PublicStudentProfilePage } from '../pages/student/PublicStudentProfilePage';
 import { ExamRoutineContainer } from '../pages/examination/general/ExamRoutineContainer';
+import { JobsHostelBoardPageView } from '../components/campus/views/JobsHostelBoardPageView';
+import { UnifiedClubsPageView } from '../components/campus/views/UnifiedClubsPageView';
+import { AboutFounderPageView } from '../components/campus/views/AboutFounderPageView';
 
 export const GeneralRoutes = (
   <React.Fragment key="general-routes">
@@ -447,6 +450,49 @@ export const GeneralRoutes = (
       element={
         <CampusSubpageWrapper activeTab="home">
           <FacilityComingSoonPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+
+    <Route
+      path="/clubs"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <UnifiedClubsPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route path="/club" element={<Navigate to="/clubs" replace />} />
+    <Route
+      path="/jobs"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <JobsHostelBoardPageView type="JOB" />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/hostel"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <JobsHostelBoardPageView type="HOSTEL" />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route path="/hostal" element={<Navigate to="/hostel" replace />} />
+    <Route
+      path="/about"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <AboutFounderPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/alumni"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <FacilityComingSoonPageView facilityId="alumni" />
         </CampusSubpageWrapper>
       }
     />

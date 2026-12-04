@@ -10,7 +10,12 @@ const router = Router();
 // Full Course Attendance & Continuous Assessment Sheet (Cloud Database)
 // Open for verified course management so teacher actions directly save to MongoDB Atlas
 router.get('/course-sheet', AttendanceController.getCourseSheet);
-router.post('/course-sheet', AttendanceController.saveCourseSheet);
+router.post(
+  '/course-sheet',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN', 'TEACHER'),
+  AttendanceController.saveCourseSheet
+);
 router.get('/student-sheet', AttendanceController.getStudentSheet);
 router.get('/student-all-courses', AttendanceController.getStudentAllCourseSheets);
 

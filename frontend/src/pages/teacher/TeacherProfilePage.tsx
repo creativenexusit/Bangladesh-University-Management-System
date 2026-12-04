@@ -35,7 +35,9 @@ import {
   Share2,
   ExternalLink,
   QrCode,
+  Briefcase,
 } from 'lucide-react';
+import { ProfileJobsHostelManager } from '../../components/campus/ProfileJobsHostelManager';
 
 export const TeacherProfilePage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -53,7 +55,7 @@ export const TeacherProfilePage: React.FC = () => {
   const allTeachers = allTeachersData?.teachers || [];
 
   // Active navigation tab (mobile & desktop parity)
-  const [activeTab, setActiveTab] = useState<'personal' | 'office' | 'security'>('personal');
+  const [activeTab, setActiveTab] = useState<'personal' | 'office' | 'security' | 'posts'>('personal');
 
   // Teacher Form State
   const [name, setName] = useState('');
@@ -559,6 +561,8 @@ export const TeacherProfilePage: React.FC = () => {
             </form>
           </div>
         )}
+
+        {activeTab === 'posts' && <ProfileJobsHostelManager />}
       </div>
     );
   };
@@ -740,6 +744,17 @@ export const TeacherProfilePage: React.FC = () => {
             >
               security
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('posts')}
+              className={`flex-1 py-1 text-xs font-medium rounded transition-all ${
+                activeTab === 'posts'
+                  ? 'bg-white text-[#990000] font-bold shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              jobs/hostel
+            </button>
           </div>
 
           {/* Form Content */}
@@ -857,6 +872,19 @@ export const TeacherProfilePage: React.FC = () => {
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>security</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('posts')}
+                className={`flex-1 py-1.5 text-xs font-medium rounded transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeTab === 'posts'
+                    ? 'bg-[#990000] text-white font-bold shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>jobs & hostel</span>
               </button>
             </div>
 

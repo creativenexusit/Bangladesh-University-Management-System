@@ -60,4 +60,41 @@ export class PushDispatchService {
     await Promise.allSettled(sendPromises);
     return { sentCount: subscriptions.length };
   }
+
+  // Broadcast Notice Push Alert to all subscribed mobile/app devices
+  static async sendBroadcastNoticeAlert(payload: {
+    title: string;
+    body: string;
+    url?: string;
+  }) {
+    const subscriptions = await PushSubscription.find({});
+    if (subscriptions.length === 0) return { sentCount: 0 };
+
+    const notificationPayload = JSON.stringify({
+      title: payload.title,
+      body: payload.body,
+      icon: '/logo.png',
+      badge: '/logo.png',
+      url: payload.url || '/notices',
+    });
+
+    const sendPromises = subscriptions.map(async (sub) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: sub.endpoint,
+            keys: sub.keys,
+          },
+          notificationPayload
+        );
+      } catch (err: any) {
+        if (err.statusCode === 410 || err.statusCode === 404) {
+          await PushSubscription.findByIdAndDelete(sub._id);
+        }
+      }
+    });
+
+    await Promise.allSettled(sendPromises);
+    return { sentCount: subscriptions.length };
+  }
 }

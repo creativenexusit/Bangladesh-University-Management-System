@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAppSelector } from '../../../app/hooks';
 import { useGetExamRoutinesQuery, ExamRoutineSlotItem } from '../../../features/examination/examRoutineApi';
+import { cacheOfflineData, getOfflineData } from '../../../services/offlineSyncManager';
 import { GeneralExamRoutine } from './GeneralExamRoutine';
 import { StudentExamRoutine } from './StudentExamRoutine';
 import { TeacherExamRoutine } from './TeacherExamRoutine';
@@ -55,22 +56,34 @@ export const ExamRoutineContainer: React.FC = () => {
     }
   }, [routeDept, selectedDept]);
 
-  // Real backend query
+  // Real backend query + offline Dexie cache
   const { data: apiData } = useGetExamRoutinesQuery();
+  const [offlineExams, setOfflineExams] = useState<ExamRoutineSlotItem[]>([]);
 
-  // Unified routine items (from DB or fallback to Excel parsed data)
-  const allExams: ExamRoutineSlotItem[] = useMemo(() => {
+  useEffect(() => {
     if (apiData?.exams && apiData.exams.length > 0) {
-      return apiData.exams.map((item) => ({
-        ...item,
-        departmentCode: item.departmentCode || item.deptCode || 'CSE',
-      }));
+      cacheOfflineData('cachedExamRoutines', 'all_exams', apiData.exams);
+    } else {
+      getOfflineData<ExamRoutineSlotItem[]>('cachedExamRoutines', 'all_exams').then((cached) => {
+        if (cached && cached.length > 0) setOfflineExams(cached);
+      });
     }
-    return (excelExamData as any[]).map((item) => ({
+  }, [apiData]);
+
+  // Unified routine items (from DB -> offline Dexie cache -> fallback Excel parsed data)
+  const allExams: ExamRoutineSlotItem[] = useMemo(() => {
+    const source =
+      apiData?.exams && apiData.exams.length > 0
+        ? apiData.exams
+        : offlineExams.length > 0
+          ? offlineExams
+          : (excelExamData as any[]);
+
+    return source.map((item) => ({
       ...item,
       departmentCode: item.departmentCode || item.deptCode || 'CSE',
     })) as unknown as ExamRoutineSlotItem[];
-  }, [apiData]);
+  }, [apiData, offlineExams]);
 
   // Filtered by department and session type
   const deptExams = useMemo(() => {

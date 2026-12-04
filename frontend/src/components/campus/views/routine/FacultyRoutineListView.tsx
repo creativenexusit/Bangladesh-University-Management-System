@@ -163,8 +163,8 @@ export const FacultyRoutineListView: React.FC<FacultyRoutineListViewProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Search Bar (Large) + Dept Dropdown (Short) on the Same Line with reduced gap */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      {/* Sticky Search Bar (Large) + Dept Dropdown (Short) */}
+      <div className="sticky top-0 z-30 bg-[#f8fafc]/95 backdrop-blur-md py-2.5 border-b border-slate-200/80 flex items-center gap-2 sm:gap-2.5">
         {/* Search Input Bar (Large) */}
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

@@ -15,6 +15,7 @@ import {
   HeartPulse,
   Trophy,
   MessageSquareQuote,
+  GraduationCap,
 } from 'lucide-react';
 import { CampusRole, ROLE_THEMES, getActiveCampusRole } from '../CampusTypes';
 
@@ -204,6 +205,33 @@ const FACILITIES_DATA: Record<string, FacilityInfo> = {
       },
     ],
   },
+  alumni: {
+    id: 'alumni',
+    title: 'Alumni Network',
+    bengaliTitle: 'অ্যালামনাই নেটওয়ার্ক ও মেন্টরশিপ',
+    subtitle: 'Connecting Running Students & Graduates',
+    icon: GraduationCap,
+    accentColor: 'red',
+    location: 'Bangladesh University • Permanent Campus',
+    hours: 'শীঘ্রই রেজিস্ট্রেশন শুরু হচ্ছে',
+    phone: '+8801755559301',
+    description:
+      'খুব দ্রুতই আমরা বাংলাদেশ ইউনিভার্সিটির অ্যালামনাই রেজিস্ট্রেশন কার্যক্রম শুরু করতে যাচ্ছি। এই প্ল্যাটফর্মের মাধ্যমে আমাদের প্রাক্তন শিক্ষার্থী (Alumni) এবং বর্তমান অধ্যয়নরত শিক্ষার্থীদের (Running Students) মধ্যে একটি শক্তিশালী ও কার্যকর নেটওয়ার্ক গড়ে তোলা হবে—যেখানে ক্যারিয়ার গাইডলাইন, ইন্টার্নশিপ, জব রেফারেল এবং মেন্টরশিপের সুযোগ থাকবে সবার জন্য।',
+    upcomingFeatures: [
+      {
+        title: 'অ্যালামনাই রেজিস্ট্রেশন ও ডিরেক্টরি',
+        description: 'ব্যাচ ও ডিপার্টমেন্ট অনুযায়ী প্রাক্তন শিক্ষার্থীদের ভেরিফায়েড প্রোফাইল ও যোগাযোগের মাধ্যম।',
+      },
+      {
+        title: 'স্টুডেন্ট–অ্যালামনাই মেন্টরশিপ',
+        description: 'বর্তমান শিক্ষার্থীরা সরাসরি সিনিয়র অ্যালামনাইদের কাছ থেকে ক্যারিয়ার পরামর্শ ও দিকনির্দেশনা নিতে পারবেন।',
+      },
+      {
+        title: 'জব রেফারেল ও রিইউনিয়ন আপডেট',
+        description: 'ইন্ডাস্ট্রি সংযোগ, ইন্টার্নশিপ সুযোগ এবং ক্যাম্পাস রিইউনিয়নের সব খবর এক জায়গায়।',
+      },
+    ],
+  },
 };
 
 export const FacilityComingSoonPageView: React.FC<FacilityComingSoonPageViewProps> = ({
@@ -224,6 +252,7 @@ export const FacilityComingSoonPageView: React.FC<FacilityComingSoonPageViewProp
     else if (location.pathname.includes('/blood')) currentId = 'blood';
     else if (location.pathname.includes('/sports')) currentId = 'sports';
     else if (location.pathname.includes('/debate')) currentId = 'debate';
+    else if (location.pathname.includes('/alumni')) currentId = 'alumni';
     else currentId = 'library';
   }
 

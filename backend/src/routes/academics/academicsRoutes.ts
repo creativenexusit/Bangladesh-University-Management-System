@@ -16,9 +16,24 @@ router.post(
 
 router.get('/assignments/dept/:departmentId', AssignmentController.getByDepartment);
 router.get('/assignments/teacher/:teacherProfileId', AssignmentController.getByTeacher);
-router.delete('/assignments/delete-all', AssignmentController.deleteAllRegistrations);
-router.delete('/assignments/batch/:batchNumber/:section', AssignmentController.deleteBatchAssignments);
-router.delete('/assignments/:id', AssignmentController.deleteAssignment);
+router.delete(
+  '/assignments/delete-all',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  AssignmentController.deleteAllRegistrations
+);
+router.delete(
+  '/assignments/batch/:batchNumber/:section',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  AssignmentController.deleteBatchAssignments
+);
+router.delete(
+  '/assignments/:id',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
+  AssignmentController.deleteAssignment
+);
 
 // Course Registration & Retake Management
 router.get('/registrations/:courseAssignmentId', RegistrationController.getStudentsInCourse);

@@ -16,10 +16,32 @@ connectDB();
 configureWebPush();
 
 // Middlewares
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true,
-}));
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  })
+);
+
+// Basic Security Headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -35,6 +57,11 @@ app.get('/api/health', (req, res) => {
 
 // Mount 6-Domain API Endpoints
 app.use('/api', rootRouter);
+
+// 404 Handler for unknown API routes
+app.use('/api/*', (_req, res) => {
+  res.status(404).json({ success: false, message: 'API endpoint not found' });
+});
 
 // Global Error Handler
 app.use(errorHandler);

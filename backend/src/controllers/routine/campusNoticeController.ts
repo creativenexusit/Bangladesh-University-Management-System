@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Notice } from '../../models/routine/Notice.js';
 import { BusSchedule } from '../../models/routine/BusSchedule.js';
 import { BusDriver } from '../../models/routine/BusDriver.js';
+import { PushDispatchService } from '../../services/routine/pushDispatchService.js';
 
 export class CampusNoticeController {
   // Notices
@@ -22,6 +23,12 @@ export class CampusNoticeController {
   static async createNotice(req: Request, res: Response): Promise<void> {
     try {
       const notice = await Notice.create(req.body);
+      // Fire-and-forget push notification to all subscribed mobile/app devices
+      PushDispatchService.sendBroadcastNoticeAlert({
+        title: `📢 ${notice.title || 'New Campus Notice'}`,
+        body: notice.content ? String(notice.content).slice(0, 140) : 'Tap to view the latest notice.',
+        url: '/notices',
+      }).catch(() => {});
       res.status(201).json({ success: true, notice });
     } catch (err: any) {
       res.status(400).json({ success: false, message: err.message });

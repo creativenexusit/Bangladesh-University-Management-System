@@ -5,6 +5,9 @@ import { TopCampusBanner } from './TopCampusBanner';
 import { CampusQuickGrid } from './CampusQuickGrid';
 import { AdsAndBannerCard } from './AdsAndBannerCard';
 import { CoCurricularSection } from './CoCurricularSection';
+import { SocialMediaSection } from './SocialMediaSection';
+import { DeveloperContactCard } from './DeveloperContactCard';
+import { MapPin, ArrowRight } from 'lucide-react';
 import { CampusResponsiveNav } from './CampusResponsiveNav';
 import { CampusRoleSwitcher } from './CampusRoleSwitcher';
 import { CampusDesktopPortalView } from './CampusDesktopPortalView';
@@ -223,7 +226,9 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                       navigate('/routine');
                     }
                   }}
-                  onOpenExamRoutine={() => navigate('/exam-routine')}
+                  onOpenExamRoutine={() =>
+                    navigate(currentRole === 'teacher' ? '/teacher/exam-routine' : '/exam')
+                  }
                   onOpenCourses={() => {
                     if (currentRole === 'teacher') {
                       navigate('/teacher/courses');
@@ -249,11 +254,41 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                   onClickAction={() => navigate('/campus-life')}
                 />
 
-                {/* Campus Facilities Section (Library, Security, Canteen) */}
+                {/* Campus Facilities Section (Blood, Club, Jobs, Hostel, Alumni, Faculty) */}
                 <CoCurricularSection
                   role={currentRole}
                   onSelectActivity={(facilityId) => navigate(`/${facilityId}`)}
                 />
+
+                {/* Social Media Section (Facebook, YouTube, Website, LinkedIn) */}
+                <SocialMediaSection />
+
+                {/* Mobile Campus Life & Map Card Button (Clean card style, right above Developer section) */}
+                <button
+                  type="button"
+                  onClick={() => navigate('/campus-life')}
+                  className="w-full bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#990000] p-3.5 flex items-center justify-between gap-3 shadow-2xs transition-all cursor-pointer group text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-red-50 text-[#990000] border border-red-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#990000] transition-colors truncate">
+                        Campus Life &amp; Map
+                      </h3>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        29 Campus Photos, Facilities &amp; Google Map Route
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-[#990000] text-slate-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
+                </button>
+
+                {/* Compact Developer Card (Bangla - Nazmul Hasan / Creative Nexus IT) */}
+                <DeveloperContactCard />
               </div>
             </div>
           </div>

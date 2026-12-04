@@ -303,8 +303,9 @@ export const BusSchedulePageView: React.FC<BusSchedulePageViewProps> = ({ onBack
         </div>
       </header>
 
-      {/* ── 2. Filters & Controls Bar ───────────────────────────────────────── */}
-      <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4 space-y-3">
+      {/* ── 2. Sticky Filters & Controls Bar ────────────────────────────────── */}
+      <div className="sticky top-[52px] sm:top-[56px] z-30 bg-[#f8fafc]/95 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-2.5 space-y-2.5">
         {/* Day Pills & Search Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {/* Day Group Switcher Pills & Next Bus Pill (Responsive labels: short on phone, full on desktop) */}
@@ -394,6 +395,7 @@ export const BusSchedulePageView: React.FC<BusSchedulePageViewProps> = ({ onBack
               <span className="hidden sm:inline">{btn.fullLabel}</span>
             </button>
           ))}
+        </div>
         </div>
       </div>
 

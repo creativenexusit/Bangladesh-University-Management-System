@@ -61,21 +61,29 @@ router.get('/exam-schedule/teacher/:teacherProfileId', ExamRoutineController.get
 // Admin & Editing Operations
 router.post(
   '/exam-slot',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.upsertExamSlot
 );
 
 router.delete(
   '/exam-slot/:examRoutineId',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.deleteExamSlot
 );
 
 router.post(
   '/exam-schedule/publish',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.bulkPublish
 );
 
 router.post(
   '/exam-schedule/seed-excel',
+  authenticate,
+  requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   ExamRoutineController.seedExcel
 );
 
