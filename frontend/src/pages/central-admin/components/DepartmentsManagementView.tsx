@@ -40,10 +40,10 @@ const mapApiToEntity = (d: Department): DepartmentEntityItem => ({
   name: d.name,
   headName: d.headName || 'Head of Department',
   headEmail: d.email || d.headEmail || `${(d.shortCode || d.code || 'dept').toLowerCase()}.head@dailycampus.edu`,
-  studentsCount: d.studentsCount ?? 250,
-  batchesCount: d.batchesCount ?? 4,
-  facultyCount: d.facultyCount ?? 12,
-  roomsCount: d.roomsCount ?? 6,
+  studentsCount: d.studentsCount ?? 0,
+  batchesCount: d.batchesCount ?? 0,
+  facultyCount: d.facultyCount ?? 0,
+  roomsCount: d.roomsCount ?? 0,
   officeLocation: d.officeRoom || d.officeLocation || 'Main Campus',
   building: d.building || '',
   status: (d.status as DepartmentEntityItem['status']) || 'Active',
@@ -466,8 +466,8 @@ export const DepartmentsManagementView: React.FC = () => {
 
                       <div className="flex items-center gap-2">
                         <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-semibold text-slate-800">
-                          {dept.studentsCount.toLocaleString()} Students
+                        <span className="font-semibold text-slate-800 truncate">
+                          {dept.studentsCount.toLocaleString()} Students • {dept.facultyCount.toLocaleString()} Faculty • {(dept.batchesCount ?? 0).toLocaleString()} Batches
                         </span>
                       </div>
                     </div>

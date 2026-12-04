@@ -2,6 +2,10 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Department } from '../../models/infrastructure/Department.js';
 import { SemesterConfig } from '../../models/infrastructure/SemesterConfig.js';
+import { StudentProfile } from '../../models/identity/StudentProfile.js';
+import { TeacherProfile } from '../../models/identity/TeacherProfile.js';
+import { Batch } from '../../models/infrastructure/Batch.js';
+import { Room } from '../../models/infrastructure/Room.js';
 
 const findDeptByIdOrCode = async (identifier: string) => {
   if (mongoose.Types.ObjectId.isValid(identifier)) {
@@ -15,8 +19,39 @@ const findDeptByIdOrCode = async (identifier: string) => {
 export class DepartmentController {
   static async getAll(req: Request, res: Response): Promise<void> {
     try {
-      const departments = await Department.find().sort({ name: 1 });
-      res.status(200).json({ success: true, count: departments.length, departments });
+      const [departments, studentCounts, teacherCounts, batchCounts, roomCounts] = await Promise.all([
+        Department.find().sort({ name: 1 }).lean(),
+        StudentProfile.aggregate([{ $group: { _id: '$departmentId', count: { $sum: 1 } } }]),
+        TeacherProfile.aggregate([{ $group: { _id: '$departmentId', count: { $sum: 1 } } }]),
+        Batch.aggregate([{ $group: { _id: '$departmentId', count: { $sum: 1 } } }]),
+        Room.aggregate([{ $group: { _id: '$departmentId', count: { $sum: 1 } } }]),
+      ]);
+
+      const toMap = (rows: { _id: any; count: number }[]) => {
+        const m = new Map<string, number>();
+        rows.forEach((r) => {
+          if (r._id) m.set(r._id.toString(), r.count);
+        });
+        return m;
+      };
+
+      const sMap = toMap(studentCounts);
+      const tMap = toMap(teacherCounts);
+      const bMap = toMap(batchCounts);
+      const rMap = toMap(roomCounts);
+
+      const enriched = departments.map((dept: any) => {
+        const idStr = dept._id.toString();
+        return {
+          ...dept,
+          studentsCount: sMap.get(idStr) ?? 0,
+          facultyCount: tMap.get(idStr) ?? 0,
+          batchesCount: bMap.get(idStr) ?? 0,
+          roomsCount: rMap.get(idStr) ?? 0,
+        };
+      });
+
+      res.status(200).json({ success: true, count: enriched.length, departments: enriched });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }
