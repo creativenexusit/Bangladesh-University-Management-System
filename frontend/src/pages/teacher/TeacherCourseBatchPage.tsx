@@ -9,6 +9,10 @@ import {
   RefreshCw,
   Users,
   Award,
+  Bell,
+  Edit2,
+  Trash2,
+  Plus,
   X,
   ChevronLeft,
   ChevronRight,
@@ -33,12 +37,17 @@ import {
   useDropStudentMutation,
 } from '../../features/academics/academicsApi';
 import { useGetStudentsQuery } from '../../features/identity/identityApi';
-import { BrandDatePicker, getTodayDateString } from './components/BrandDatePicker';
 import {
-  TeacherStudentDetailView,
+  useGetCourseAttendanceSheetQuery,
+  useSaveCourseAttendanceSheetMutation,
+  CourseNoticeItem,
+} from '../../features/attendance/attendanceApi';
+import { BrandDatePicker, getTodayDateString } from './components/BrandDatePicker';
+import { TeacherStudentDetailView } from './components/TeacherStudentDetailView';
+import {
   COURSE_TERM_ASSESSMENTS,
   getStudentAssessmentMark,
-} from './components/TeacherStudentDetailView';
+} from './components/courseAssessmentConstants';
 import { TeacherBatchAttendancePage } from './components/TeacherBatchAttendancePage';
 import { TeacherAddStudentModal } from './components/TeacherAddStudentModal';
 
@@ -118,7 +127,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
     // Course Code: extract e.g. CSE-4301
     let code = '';
     const codeMatch = full.match(/code[=:\s-]*([A-Za-z]{2,4}[-\s]?\d{3,4}[A-Za-z]?)/i) ||
-                      full.match(/([A-Za-z]{2,4}[-\s]?\d{3,4}[A-Za-z]?)/i);
+      full.match(/([A-Za-z]{2,4}[-\s]?\d{3,4}[A-Za-z]?)/i);
     if (codeMatch) {
       code = codeMatch[1].toUpperCase().replace(/\s+/, '-');
     }
@@ -165,8 +174,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       location.pathname.includes('/student=')
     ) {
       navigate(
-        `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${
-          studentId ? `?student=${encodeURIComponent(studentId)}` : ''
+        `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${studentId ? `?student=${encodeURIComponent(studentId)}` : ''
         }${view ? `${studentId ? '&' : '?'}view=${encodeURIComponent(view)}` : ''}`,
         { replace: true }
       );
@@ -290,8 +298,37 @@ export const TeacherCourseBatchPage: React.FC = () => {
     return `${courseCode} Course`;
   }, [courseCode, teacherAssignmentsData, deptAssignmentsData, teacherDeptCode]);
 
-  // Tab State: 'attendance' | 'marks' | 'sheet'
-  const [activeTab, setActiveTab] = useState<'attendance' | 'marks' | 'sheet'>('attendance');
+  // Tab State: 'attendance' | 'marks' | 'notices' | 'sheet'
+  const [activeTab, setActiveTab] = useState<'attendance' | 'marks' | 'notices' | 'sheet'>('attendance');
+  // Cloud MongoDB Atlas Sheet Integration
+  const { data: cloudSheetData } = useGetCourseAttendanceSheetQuery({
+    deptCode: teacherDeptCode,
+    courseCode,
+    batch,
+    section,
+  });
+  const [saveCourseAttendanceSheetMutation] = useSaveCourseAttendanceSheetMutation();
+
+  useEffect(() => {
+    if (cloudSheetData?.sheet) {
+      if (Array.isArray(cloudSheetData.sheet.lectureDates) && cloudSheetData.sheet.lectureDates.length > 0) {
+        setClassDates(cloudSheetData.sheet.lectureDates);
+        try {
+          localStorage.setItem(datesKey, JSON.stringify(cloudSheetData.sheet.lectureDates));
+        } catch { }
+      }
+      if (cloudSheetData.sheet.maxMarksMap && typeof cloudSheetData.sheet.maxMarksMap === 'object') {
+        setMaxMarksMap(prev => {
+          const merged = { ...prev, ...cloudSheetData.sheet.maxMarksMap };
+          try {
+            localStorage.setItem(maxMarksKey, JSON.stringify(merged));
+          } catch { }
+          return merged;
+        });
+      }
+    }
+  }, [cloudSheetData]);
+
 
   // Lecture Dates: Only actual taken class dates (Defaults strictly to [TODAY_STR])
   const datesKey = `dailycampus_lecture_dates_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
@@ -304,7 +341,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
           return parsed;
         }
       }
-    } catch {}
+    } catch { }
     return [TODAY_STR];
   });
 
@@ -318,7 +355,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
           return;
         }
       }
-    } catch {}
+    } catch { }
     setClassDates([TODAY_STR]);
   }, [datesKey]);
 
@@ -331,13 +368,69 @@ export const TeacherCourseBatchPage: React.FC = () => {
   // Continuous Assessment Selection (Mid Term & Final Term)
   const [assessmentTerm, setAssessmentTerm] = useState<'mid' | 'final'>('mid');
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>('ct1');
+  const maxMarksKey = `dailycampus_max_marks_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
   const [maxMarksMap, setMaxMarksMap] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     COURSE_TERM_ASSESSMENTS.forEach(a => {
       map[a.id] = a.defaultMaxMarks;
     });
+    try {
+      const saved = localStorage.getItem(maxMarksKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(map, parsed);
+        }
+      }
+    } catch { }
     return map;
   });
+
+  // Active Assessment Ids (Controlled via teacher switches: CT1, Assignment, Mid, etc.)
+  const activeAsgKey = `dailycampus_active_asg_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
+  const [activeAssessmentIds, setActiveAssessmentIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(activeAsgKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { }
+    return ['ct1'];
+  });
+
+  useEffect(() => {
+    if (cloudSheetData?.sheet?.activeAssessmentIds && Array.isArray(cloudSheetData.sheet.activeAssessmentIds)) {
+      setActiveAssessmentIds(cloudSheetData.sheet.activeAssessmentIds);
+    }
+  }, [cloudSheetData]);
+
+  // Class Notices state (Saved to Cloud MongoDB & LocalStorage)
+  const noticesKey = `dailycampus_notices_${teacherDeptCode}_${courseCode}_b${batch}_sec${section}`;
+  const [notices, setNotices] = useState<CourseNoticeItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(noticesKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch { }
+    return [];
+  });
+
+  useEffect(() => {
+    if (
+      cloudSheetData?.sheet?.notices &&
+      Array.isArray(cloudSheetData.sheet.notices) &&
+      cloudSheetData.sheet.notices.length > 0
+    ) {
+      setNotices(cloudSheetData.sheet.notices);
+    }
+  }, [cloudSheetData]);
+
+  const [newNoticeText, setNewNoticeText] = useState('');
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+  const [editingNoticeText, setEditingNoticeText] = useState('');
 
   const activeTermAssessments = useMemo(() => {
     return COURSE_TERM_ASSESSMENTS.filter(a => a.term === assessmentTerm);
@@ -447,7 +540,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
           });
         }
       }
-    } catch {}
+    } catch { }
 
     if (matched.length === 0) {
       setStudents([]);
@@ -469,14 +562,15 @@ export const TeacherCourseBatchPage: React.FC = () => {
     try {
       const raw = localStorage.getItem(recordsKey);
       if (raw) savedRecords = JSON.parse(raw);
-    } catch {}
+    } catch { }
 
     const mapped: ClassStudentItem[] = sorted.map(s => {
       const roll = (s.studentId || s.roll || '').toString().trim();
       const id = (s._id || s.id || roll).toString();
       const u = s.userId || {};
       const name = (u.name || s.name || `Student ${roll}`).trim();
-      const record = savedRecords[id] || savedRecords[roll] || {};
+      const cloudRecord = cloudSheetData?.sheet?.records?.[id] || cloudSheetData?.sheet?.records?.[roll];
+      const record = cloudRecord || savedRecords[id] || savedRecords[roll] || {};
 
       const currentStatus = record.attendanceStatus || 'Present';
       const attByDate = record.attendanceByDate || {
@@ -516,7 +610,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
           const filtered = list.filter((s: any) => (s.roll || s.studentId) !== studentToDrop.roll && s.id !== studentToDrop.id);
           localStorage.setItem(enrolledKey, JSON.stringify(filtered));
         }
-      } catch {}
+      } catch { }
 
       const updated = students.filter(
         s => s.id !== studentToDrop.id && s.roll !== studentToDrop.roll
@@ -530,22 +624,145 @@ export const TeacherCourseBatchPage: React.FC = () => {
     }
   };
 
-  // Persist teacher marks & attendance changes to local storage
-  const saveRecordsToStorage = (list: ClassStudentItem[]) => {
+  const handleToggleAssessmentActive = (asgId: string) => {
+    setActiveAssessmentIds(prev => {
+      const next = prev.includes(asgId)
+        ? prev.filter(id => id !== asgId)
+        : [...prev, asgId];
+      try {
+        localStorage.setItem(activeAsgKey, JSON.stringify(next));
+      } catch { }
+      saveRecordsToStorage(students, undefined, undefined, next);
+      return next;
+    });
+  };
+
+  const handleAddNotice = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = newNoticeText.trim();
+    if (!trimmed) return;
+
+    const newNotice: CourseNoticeItem = {
+      id: Date.now().toString(),
+      text: trimmed,
+      date: TODAY_STR,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextNotices = [newNotice, ...notices];
+    setNotices(nextNotices);
+    setNewNoticeText('');
     try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch { }
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
+  const handleStartEditNotice = (n: CourseNoticeItem) => {
+    setEditingNoticeId(n.id);
+    setEditingNoticeText(n.text);
+  };
+
+  const handleSaveEditNotice = (id: string) => {
+    const trimmed = editingNoticeText.trim();
+    if (!trimmed) return;
+
+    const nextNotices = notices.map(n => n.id === id ? { ...n, text: trimmed } : n);
+    setNotices(nextNotices);
+    setEditingNoticeId(null);
+    setEditingNoticeText('');
+    try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch { }
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
+  const handleDeleteNotice = (id: string) => {
+    const nextNotices = notices.filter(n => n.id !== id);
+    setNotices(nextNotices);
+    if (editingNoticeId === id) setEditingNoticeId(null);
+    try {
+      localStorage.setItem(noticesKey, JSON.stringify(nextNotices));
+    } catch { }
+    saveRecordsToStorage(students, undefined, undefined, undefined, nextNotices);
+  };
+
+  // Persist teacher marks & attendance changes to Database and local storage
+  const saveRecordsToStorage = (
+    list: ClassStudentItem[],
+    overrideDates?: string[],
+    overrideMaxMarks?: Record<string, number>,
+    overrideActiveAsg?: string[],
+    overrideNotices?: CourseNoticeItem[]
+  ) => {
+    try {
+      let datesToSave: string[];
+      if (overrideDates && Array.isArray(overrideDates)) {
+        datesToSave = overrideDates;
+      } else {
+        const dateSet = new Set<string>(classDates);
+        if (selectedDate) dateSet.add(selectedDate);
+        list.forEach(s => {
+          if (s.attendanceByDate) {
+            Object.keys(s.attendanceByDate).forEach(d => {
+              if (typeof d === 'string' && d.trim()) dateSet.add(d.trim());
+            });
+          }
+        });
+        datesToSave = Array.from(dateSet).sort();
+      }
+
+      // Synchronize classDates state so sheet view immediately gets the new date column!
+      setClassDates(datesToSave);
+
+      const maxToSave = overrideMaxMarks || maxMarksMap;
+      const activeToSave = overrideActiveAsg || activeAssessmentIds;
       const recordMap: Record<string, any> = {};
       list.forEach(s => {
         recordMap[s.id] = {
           attendanceStatus: s.attendanceStatus,
           attendanceByDate: s.attendanceByDate,
           assignmentMarks: s.assignmentMarks,
+          maxMarks: maxToSave,
         };
         recordMap[s.roll] = recordMap[s.id];
       });
+
+      const noticesToSave = overrideNotices !== undefined ? overrideNotices : notices;
       localStorage.setItem(recordsKey, JSON.stringify(recordMap));
+      localStorage.setItem(maxMarksKey, JSON.stringify(maxToSave));
+      localStorage.setItem(datesKey, JSON.stringify(datesToSave));
+      localStorage.setItem(activeAsgKey, JSON.stringify(activeToSave));
+      localStorage.setItem(noticesKey, JSON.stringify(noticesToSave));
+
+      // DIRECT CLOUD MONGODB SAVE
+      saveCourseAttendanceSheetMutation({
+        deptCode: teacherDeptCode,
+        courseCode,
+        batch,
+        section,
+        lectureDates: datesToSave,
+        records: recordMap,
+        maxMarksMap: maxToSave,
+        activeAssessmentIds: activeToSave,
+        notices: noticesToSave,
+      })
+        .unwrap()
+        .then(() => {
+          console.log('✅ Successfully saved course sheet to MongoDB Atlas!', datesToSave);
+        })
+        .catch((err) => {
+          console.error('❌ Failed saving to MongoDB Atlas:', err);
+          if (err?.status === 401 || err?.status === 403) {
+            alert('Cloud sync failed (401/403): Please log in as a Teacher to sync notices to MongoDB.');
+          }
+        });
+
       setShowSaveToast(true);
       setTimeout(() => setShowSaveToast(false), 1500);
-    } catch {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   // Active Assessment Definition
@@ -661,12 +878,31 @@ export const TeacherCourseBatchPage: React.FC = () => {
     saveRecordsToStorage(updated);
   };
 
+  const handleUpdateMaxMarksForAssessment = (asgId: string, newMax: number) => {
+    const sanitized = Math.max(1, Math.min(500, newMax));
+    const updated = {
+      ...maxMarksMap,
+      [asgId]: sanitized,
+    };
+    setMaxMarksMap(updated);
+    try {
+      localStorage.setItem(maxMarksKey, JSON.stringify(updated));
+    } catch { }
+    saveRecordsToStorage(students, classDates, updated);
+  };
+
   const handleUpdateMaxMarks = (newMax: number) => {
     const sanitized = Math.max(1, Math.min(500, newMax));
-    setMaxMarksMap(prev => ({
-      ...prev,
-      [activeAssessment.id]: sanitized,
-    }));
+    setMaxMarksMap(prev => {
+      const updated = {
+        ...prev,
+        [activeAssessment.id]: sanitized,
+      };
+      try {
+        localStorage.setItem(maxMarksKey, JSON.stringify(updated));
+      } catch { }
+      return updated;
+    });
   };
 
   // Overall attendance rate for individual student
@@ -714,7 +950,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
     navigate(`/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}`);
   };
 
-  const handleToggleAttendanceForStudentDate = (studentId: string, dateStr: string, status: 'Present' | 'Late' | 'Absent') => {
+  const handleToggleAttendanceForStudentDate = (
+    studentId: string,
+    dateStr: string,
+    status: 'Present' | 'Late' | 'Absent'
+  ) => {
+    const updatedDates = Array.from(new Set([...classDates, dateStr])).sort((a, b) => a.localeCompare(b));
     const updated = students.map(s => {
       if (s.id === studentId || s.roll === studentId) {
         return {
@@ -729,7 +970,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       return s;
     });
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, updatedDates);
   };
 
   const handleUpdateStudentAttendanceForDate = (dateStr: string, status: 'Present' | 'Late' | 'Absent') => {
@@ -794,7 +1035,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
     setClassDates(updatedDates);
     try {
       localStorage.setItem(datesKey, JSON.stringify(updatedDates));
-    } catch {}
+    } catch { }
     setSelectedDate(newDate);
 
     // Initialize attendance on this date for all students (Today = Present, Past = Absent)
@@ -808,7 +1049,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       ...(newDate === TODAY_STR ? { attendanceStatus: s.attendanceStatus || defaultStatus } : {}),
     }));
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, updatedDates);
   };
 
   const handleDeleteLectureDate = (targetDate: string) => {
@@ -817,7 +1058,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
     setClassDates(finalDates);
     try {
       localStorage.setItem(datesKey, JSON.stringify(finalDates));
-    } catch {}
+    } catch { }
     if (selectedDate === targetDate) {
       setSelectedDate(finalDates[finalDates.length - 1]);
     }
@@ -831,7 +1072,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
       };
     });
     setStudents(updated);
-    saveRecordsToStorage(updated);
+    saveRecordsToStorage(updated, finalDates);
   };
 
   const handleClearLectureDate = (targetDate: string) => {
@@ -854,14 +1095,14 @@ export const TeacherCourseBatchPage: React.FC = () => {
       teacherDeptCode.toUpperCase() === 'CSE'
         ? 'Department of Computer Science & Engineering'
         : teacherDeptCode.toUpperCase() === 'EEE'
-        ? 'Department of Electrical & Electronic Engineering'
-        : teacherDeptCode.toUpperCase() === 'BBA'
-        ? 'Department of Business Administration'
-        : teacherDeptCode.toUpperCase() === 'ENG'
-        ? 'Department of English'
-        : teacherDeptCode.toUpperCase() === 'LAW'
-        ? 'Department of Law'
-        : `Department of ${teacherDeptCode}`;
+          ? 'Department of Electrical & Electronic Engineering'
+          : teacherDeptCode.toUpperCase() === 'BBA'
+            ? 'Department of Business Administration'
+            : teacherDeptCode.toUpperCase() === 'ENG'
+              ? 'Department of English'
+              : teacherDeptCode.toUpperCase() === 'LAW'
+                ? 'Department of Law'
+                : `Department of ${teacherDeptCode}`;
 
     const midAssessments = COURSE_TERM_ASSESSMENTS.filter(a => a.term === 'mid');
     const finalAssessments = COURSE_TERM_ASSESSMENTS.filter(a => a.term === 'final');
@@ -1049,16 +1290,16 @@ export const TeacherCourseBatchPage: React.FC = () => {
         <td style="text-align:center;border:1px solid #cbd5e1;color:#b91c1c;">${totalBatchAbsent}</td>
         ${classDates.map(d => `<td style="text-align:center;border:1px solid #cbd5e1;color:#15803d;">${datePresentCounts[d] || 0} P</td>`).join('')}
         ${activeMidAssessments.map(a => {
-          const c = midCounts[a.id];
-          const val = c > 0 ? (midSums[a.id] / c).toFixed(1) : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#3730a3;">${val}</td>`;
-        }).join('')}
+      const c = midCounts[a.id];
+      const val = c > 0 ? (midSums[a.id] / c).toFixed(1) : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#3730a3;">${val}</td>`;
+    }).join('')}
         ${showMidTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#1e1b4b;background-color:#e0e7ff;">${avgMidTotal}</td>` : ''}
         ${activeFinalAssessments.map(a => {
-          const c = finalCounts[a.id];
-          const val = c > 0 ? (finalSums[a.id] / c).toFixed(1) : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#6b21a8;">${val}</td>`;
-        }).join('')}
+      const c = finalCounts[a.id];
+      const val = c > 0 ? (finalSums[a.id] / c).toFixed(1) : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#6b21a8;">${val}</td>`;
+    }).join('')}
         ${showFinalTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#3b0764;background-color:#f3e8ff;">${avgFinalTotal}</td>` : ''}
         ${showGrandTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#78350f;background-color:#fef3c7;">${avgGrandTotal}</td>` : ''}
       </tr>
@@ -1073,16 +1314,16 @@ export const TeacherCourseBatchPage: React.FC = () => {
         <td style="border:1px solid #cbd5e1;"></td>
         ${classDates.map(() => `<td style="border:1px solid #cbd5e1;"></td>`).join('')}
         ${activeMidAssessments.map(a => {
-          const c = midCounts[a.id];
-          const val = c > 0 ? midHighs[a.id] : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${val}</td>`;
-        }).join('')}
+      const c = midCounts[a.id];
+      const val = c > 0 ? midHighs[a.id] : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${val}</td>`;
+    }).join('')}
         ${showMidTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${students.length > 0 ? highMidTotal : '—'}</td>` : ''}
         ${activeFinalAssessments.map(a => {
-          const c = finalCounts[a.id];
-          const val = c > 0 ? finalHighs[a.id] : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${val}</td>`;
-        }).join('')}
+      const c = finalCounts[a.id];
+      const val = c > 0 ? finalHighs[a.id] : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${val}</td>`;
+    }).join('')}
         ${showFinalTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${students.length > 0 ? highFinalTotal : '—'}</td>` : ''}
         ${showGrandTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#047857;">${students.length > 0 ? highGrandTotal : '—'}</td>` : ''}
       </tr>
@@ -1097,16 +1338,16 @@ export const TeacherCourseBatchPage: React.FC = () => {
         <td style="border:1px solid #cbd5e1;"></td>
         ${classDates.map(() => `<td style="border:1px solid #cbd5e1;"></td>`).join('')}
         ${activeMidAssessments.map(a => {
-          const c = midCounts[a.id];
-          const val = c > 0 ? midLows[a.id] : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${val}</td>`;
-        }).join('')}
+      const c = midCounts[a.id];
+      const val = c > 0 ? midLows[a.id] : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${val}</td>`;
+    }).join('')}
         ${showMidTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${students.length > 0 ? (lowMidTotal === 999 ? 0 : lowMidTotal) : '—'}</td>` : ''}
         ${activeFinalAssessments.map(a => {
-          const c = finalCounts[a.id];
-          const val = c > 0 ? finalLows[a.id] : '—';
-          return `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${val}</td>`;
-        }).join('')}
+      const c = finalCounts[a.id];
+      const val = c > 0 ? finalLows[a.id] : '—';
+      return `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${val}</td>`;
+    }).join('')}
         ${showFinalTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${students.length > 0 ? (lowFinalTotal === 999 ? 0 : lowFinalTotal) : '—'}</td>` : ''}
         ${showGrandTotal ? `<td style="text-align:center;border:1px solid #cbd5e1;color:#be123c;">${students.length > 0 ? (lowGrandTotal === 999 ? 0 : lowGrandTotal) : '—'}</td>` : ''}
       </tr>
@@ -1245,6 +1486,137 @@ export const TeacherCourseBatchPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const renderNoticesView = () => (
+    <div className="bg-white rounded-lg border border-slate-200/90 p-3 sm:p-4 shadow-2xs space-y-4">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-[#990000]">
+            <Bell className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Class Notice Board</h2>
+            <p className="text-[11px] text-slate-500">Post announcements, next exam dates, and to-do reminders for Batch {batch}</p>
+          </div>
+        </div>
+        <span className="text-xs font-mono font-bold bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-slate-700">
+          {notices.length} Notice{notices.length === 1 ? '' : 's'}
+        </span>
+      </div>
+
+      {/* Add Notice Input Form */}
+      <form onSubmit={handleAddNotice} className="flex gap-2">
+        <input
+          type="text"
+          value={newNoticeText}
+          onChange={e => setNewNoticeText(e.target.value)}
+          placeholder="Write notice (e.g. Next CT-1 will be held on Sunday 10 AM, Project submission next week)..."
+          className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white shadow-2xs"
+        />
+        <button
+          type="button"
+          onClick={() => handleAddNotice()}
+          disabled={!newNoticeText.trim()}
+          className="px-3.5 py-2 rounded-md bg-[#990000] hover:bg-[#7a0000] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post Notice</span>
+        </button>
+      </form>
+
+      {/* Notice List (Latest first) */}
+      {notices.length === 0 ? (
+        <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-lg text-xs text-slate-400 space-y-1">
+          <Bell className="w-6 h-6 text-slate-300 mx-auto mb-1" />
+          <p className="font-semibold text-slate-600">No notices posted yet</p>
+          <p className="text-[11px]">Type above to announce next exam dates, quizzes, or assignments.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {notices.map((n, idx) => {
+            const isEditing = editingNoticeId === n.id;
+            return (
+              <div
+                key={n.id}
+                className={`p-3 rounded-lg border transition-all ${idx === 0 ? 'bg-red-50/30 border-red-200 shadow-2xs' : 'bg-white border-slate-200'
+                  }`}
+              >
+                {isEditing ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={editingNoticeText}
+                      onChange={e => setEditingNoticeText(e.target.value)}
+                      className="flex-1 text-xs bg-white border border-[#990000] rounded px-2.5 py-1.5 text-slate-900 focus:outline-none"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveEditNotice(n.id)}
+                      className="p-1.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                      title="Save"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingNoticeId(null)}
+                      className="p-1.5 rounded bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+                      title="Cancel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {idx === 0 && (
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-[#990000] text-white">
+                            Latest
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono font-semibold text-slate-500">
+                          {n.date || TODAY_STR}
+                        </span>
+                        {n.createdAt && (
+                          <span className="text-[10px] font-mono text-slate-400">
+                            • {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-800 font-medium whitespace-pre-wrap leading-relaxed">
+                        {n.text}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditNotice(n)}
+                        className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        title="Edit Notice"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNotice(n.id)}
+                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Notice"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   // =========================================================================
   // 1. MOBILE PHONE VIEW (< md) — ZERO UNNECESSARY TEXT, THUMB-FRIENDLY
   // =========================================================================
@@ -1305,41 +1677,46 @@ export const TeacherCourseBatchPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-100 rounded-md text-xs font-semibold">
+        {/* Mode Tabs: 4 tabs on a single line */}
+        <div className="grid grid-cols-4 gap-1 p-0.5 bg-slate-100 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap">
           <button
             onClick={() => setActiveTab('attendance')}
-            className={`py-1 rounded text-center transition-all cursor-pointer ${
-              activeTab === 'attendance'
-                ? 'bg-white text-[#990000] shadow-2xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`py-1 rounded text-center transition-all cursor-pointer ${activeTab === 'attendance'
+              ? 'bg-white text-[#990000] shadow-2xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             Attendance
           </button>
           <button
             onClick={() => setActiveTab('marks')}
-            className={`py-1 rounded text-center transition-all cursor-pointer ${
-              activeTab === 'marks'
-                ? 'bg-white text-[#990000] shadow-2xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`py-1 rounded text-center transition-all cursor-pointer ${activeTab === 'marks'
+              ? 'bg-white text-[#990000] shadow-2xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
-            Marks
+            Assessment
+          </button>
+          <button
+            onClick={() => setActiveTab('notices')}
+            className={`py-1 rounded text-center transition-all cursor-pointer ${activeTab === 'notices'
+              ? 'bg-white text-[#990000] shadow-2xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            Notice
           </button>
           <button
             onClick={() => {
               navigate(
-                `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${
-                  studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
+                `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
                 }view=sheet`
               );
             }}
-            className={`py-1 rounded text-center transition-all cursor-pointer ${
-              isSheetView
-                ? 'bg-white text-[#990000] shadow-2xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`py-1 rounded text-center transition-all cursor-pointer ${isSheetView
+              ? 'bg-white text-[#990000] shadow-2xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             Sheet
           </button>
@@ -1403,8 +1780,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
               <button
                 onClick={() => {
                   navigate(
-                    `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${
-                      studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
+                    `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
                     }view=sheet`
                   );
                 }}
@@ -1536,11 +1912,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                             e.stopPropagation();
                             handleToggleAttendance(s.id, 'Present');
                           }}
-                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${
-                            currentStatus === 'Present'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
-                          }`}
+                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${currentStatus === 'Present'
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
+                            }`}
                           title="Present"
                         >
                           P
@@ -1550,11 +1925,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                             e.stopPropagation();
                             handleToggleAttendance(s.id, 'Late');
                           }}
-                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${
-                            currentStatus === 'Late'
-                              ? 'bg-amber-500 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50'
-                          }`}
+                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${currentStatus === 'Late'
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50'
+                            }`}
                           title="Late"
                         >
                           L
@@ -1564,11 +1938,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                             e.stopPropagation();
                             handleToggleAttendance(s.id, 'Absent');
                           }}
-                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${
-                            currentStatus === 'Absent'
-                              ? 'bg-rose-600 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'
-                          }`}
+                          className={`w-7 h-7 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer ${currentStatus === 'Absent'
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50'
+                            }`}
                           title="Absent"
                         >
                           A
@@ -1583,7 +1956,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: MARKS (Mobile) */}
+      {/* TAB: NOTICES (Mobile) */}
+      {activeTab === 'notices' && (
+        renderNoticesView()
+      )}
+
+      {/* TAB 2: ASSESSMENT (Mobile) */}
       {activeTab === 'marks' && (
         <div className="space-y-2.5">
           {/* Assessment Selector: Mid Term & Final Term */}
@@ -1594,22 +1972,20 @@ export const TeacherCourseBatchPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSelectTerm('mid')}
-                  className={`px-2.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                    assessmentTerm === 'mid'
-                      ? 'bg-[#990000] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-2.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${assessmentTerm === 'mid'
+                    ? 'bg-[#990000] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Mid Term
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectTerm('final')}
-                  className={`px-2.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-                    assessmentTerm === 'final'
-                      ? 'bg-[#990000] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-2.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${assessmentTerm === 'final'
+                    ? 'bg-[#990000] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Final Term
                 </button>
@@ -1637,16 +2013,34 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
             {/* Assessment Config & Metrics Row (Editable Max Marks + Stats matching Desktop) */}
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs font-mono flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 font-sans text-xs">Max Marks:</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={activeAssessment.maxMarks}
-                  onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
-                  className="w-13 text-center font-bold bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none focus:border-[#990000] focus:ring-1 focus:ring-[#990000] shadow-2xs"
-                />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleAssessmentActive(activeAssessment.id)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer transition-all ${activeAssessmentIds.includes(activeAssessment.id)
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'bg-slate-200 text-slate-600 border border-slate-300'
+                    }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${activeAssessmentIds.includes(activeAssessment.id) ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                  <span>{activeAssessmentIds.includes(activeAssessment.id) ? 'Active' : 'Off'}</span>
+                </button>
+
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 font-sans text-xs">Max:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    disabled={!activeAssessmentIds.includes(activeAssessment.id)}
+                    value={activeAssessment.maxMarks}
+                    onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
+                    className={`w-13 text-center font-bold rounded px-1.5 py-0.5 text-xs ${activeAssessmentIds.includes(activeAssessment.id)
+                      ? 'bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000]'
+                      : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                      }`}
+                  />
+                </div>
               </div>
 
               <div className="h-4 w-px bg-slate-300" />
@@ -1697,10 +2091,18 @@ export const TeacherCourseBatchPage: React.FC = () => {
                         type="number"
                         min={0}
                         max={activeAssessment.maxMarks}
+                        disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                         value={currentMark}
-                        onChange={e => handleUpdateMarks(s.id, parseFloat(e.target.value) || 0)}
+                        placeholder={activeAssessmentIds.includes(activeAssessment.id) ? '' : 'Off'}
+                        onChange={e => {
+                          if (!activeAssessmentIds.includes(activeAssessment.id)) return;
+                          handleUpdateMarks(s.id, parseFloat(e.target.value) || 0);
+                        }}
                         onClick={e => e.stopPropagation()}
-                        className="w-14 text-center font-mono font-bold text-xs text-slate-900 bg-slate-50 border border-slate-300 rounded px-1.5 py-1 focus:outline-none focus:border-[#990000] focus:bg-white"
+                        className={`w-14 text-center font-mono font-bold text-xs rounded px-1.5 py-1 ${activeAssessmentIds.includes(activeAssessment.id)
+                          ? 'text-slate-900 bg-slate-50 border border-slate-300 focus:outline-none focus:border-[#990000] focus:bg-white'
+                          : 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed opacity-60'
+                          }`}
                       />
                       <span className="font-mono text-xs text-slate-400">
                         / {activeAssessment.maxMarks}
@@ -1809,40 +2211,50 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
           <div className="flex items-center gap-2">
             {/* Mode Switcher Tabs */}
-            <div className="bg-slate-100 p-0.5 rounded border border-slate-200 flex items-center text-xs font-bold">
+            <div className="bg-slate-100 p-0.5 rounded border border-slate-200 flex items-center text-xs font-bold whitespace-nowrap">
               <button
                 onClick={() => setActiveTab('attendance')}
-                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${
-                  activeTab === 'attendance'
-                    ? 'bg-[#990000] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${activeTab === 'attendance'
+                  ? 'bg-[#990000] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Attendance
               </button>
               <button
                 onClick={() => setActiveTab('marks')}
-                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${
-                  activeTab === 'marks'
-                    ? 'bg-[#990000] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${activeTab === 'marks'
+                  ? 'bg-[#990000] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
-                Assessment Marks
+                Assessment
+              </button>
+              <button
+                onClick={() => setActiveTab('notices')}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer inline-flex items-center gap-1 ${activeTab === 'notices'
+                  ? 'bg-[#990000] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
+              >
+                <span>Notice</span>
+                {notices.length > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-white/20 text-[10px] flex items-center justify-center font-mono">
+                    {notices.length}
+                  </span>
+                )}
               </button>
               <button
                 onClick={() => {
                   navigate(
-                    `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${
-                      studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
+                    `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
                     }view=sheet`
                   );
                 }}
-                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${
-                  isSheetView
-                    ? 'bg-[#990000] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${isSheetView
+                  ? 'bg-[#990000] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+                  }`}
               >
                 Full Sheet
               </button>
@@ -1898,8 +2310,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
           <button
             onClick={() => {
               navigate(
-                `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${
-                  studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
+                `/teacher/courses/batch=${batch}&section=${section}&code=${encodeURIComponent(courseCode)}${studentId ? `?student=${encodeURIComponent(studentId)}&` : '?'
                 }view=sheet`
               );
             }}
@@ -2073,11 +2484,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                                 e.stopPropagation();
                                 handleToggleAttendance(s.id, 'Present');
                               }}
-                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${
-                                currentStatus === 'Present'
-                                  ? 'bg-emerald-600 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-emerald-700'
-                              }`}
+                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${currentStatus === 'Present'
+                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                : 'text-slate-600 hover:text-emerald-700'
+                                }`}
                             >
                               P
                             </button>
@@ -2086,11 +2496,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                                 e.stopPropagation();
                                 handleToggleAttendance(s.id, 'Late');
                               }}
-                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${
-                                currentStatus === 'Late'
-                                  ? 'bg-amber-500 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-amber-700'
-                              }`}
+                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${currentStatus === 'Late'
+                                ? 'bg-amber-500 text-white shadow-2xs'
+                                : 'text-slate-600 hover:text-amber-700'
+                                }`}
                             >
                               L
                             </button>
@@ -2099,11 +2508,10 @@ export const TeacherCourseBatchPage: React.FC = () => {
                                 e.stopPropagation();
                                 handleToggleAttendance(s.id, 'Absent');
                               }}
-                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${
-                                currentStatus === 'Absent'
-                                  ? 'bg-rose-600 text-white shadow-2xs'
-                                  : 'text-slate-600 hover:text-rose-700'
-                              }`}
+                              className={`px-3 py-0.5 rounded text-xs font-bold font-mono transition-colors cursor-pointer ${currentStatus === 'Absent'
+                                ? 'bg-rose-600 text-white shadow-2xs'
+                                : 'text-slate-600 hover:text-rose-700'
+                                }`}
                             >
                               A
                             </button>
@@ -2113,9 +2521,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
                           <div className="flex items-center justify-center gap-2">
                             <div className="w-16 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                               <div
-                                className={`h-full rounded-full ${
-                                  rate >= 80 ? 'bg-emerald-500' : rate >= 60 ? 'bg-amber-500' : 'bg-rose-500'
-                                }`}
+                                className={`h-full rounded-full ${rate >= 80 ? 'bg-emerald-500' : rate >= 60 ? 'bg-amber-500' : 'bg-rose-500'
+                                  }`}
                                 style={{ width: `${rate}%` }}
                               />
                             </div>
@@ -2134,6 +2541,11 @@ export const TeacherCourseBatchPage: React.FC = () => {
         </div>
       )}
 
+      {/* TAB: NOTICES (Desktop) */}
+      {activeTab === 'notices' && (
+        renderNoticesView()
+      )}
+
       {/* TAB 2: MARKS TABLE (Desktop) */}
       {activeTab === 'marks' && (
         <div className="bg-white border border-slate-200 rounded shadow-2xs overflow-hidden">
@@ -2144,21 +2556,19 @@ export const TeacherCourseBatchPage: React.FC = () => {
               <div className="flex items-center gap-1 bg-white p-0.5 rounded border border-slate-200 text-xs font-mono">
                 <button
                   onClick={() => handleSelectTerm('mid')}
-                  className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
-                    assessmentTerm === 'mid'
-                      ? 'bg-[#990000] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${assessmentTerm === 'mid'
+                    ? 'bg-[#990000] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Mid Term
                 </button>
                 <button
                   onClick={() => handleSelectTerm('final')}
-                  className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
-                    assessmentTerm === 'final'
-                      ? 'bg-[#990000] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1 rounded text-xs font-bold transition-all cursor-pointer ${assessmentTerm === 'final'
+                    ? 'bg-[#990000] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Final Term
                 </button>
@@ -2189,15 +2599,33 @@ export const TeacherCourseBatchPage: React.FC = () => {
 
             {/* Assessment Config & Metrics */}
             <div className="flex items-center gap-3 text-xs font-mono">
+              {/* Active Toggle Switch */}
+              <button
+                type="button"
+                onClick={() => handleToggleAssessmentActive(activeAssessment.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all ${activeAssessmentIds.includes(activeAssessment.id)
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs hover:bg-emerald-200'
+                  : 'bg-slate-200 text-slate-600 border border-slate-300 hover:bg-slate-300'
+                  }`}
+                title={activeAssessmentIds.includes(activeAssessment.id) ? 'Assessment is active. Click to disable.' : 'Assessment is disabled. Click to activate.'}
+              >
+                <span className={`w-2 h-2 rounded-full ${activeAssessmentIds.includes(activeAssessment.id) ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                <span>{activeAssessmentIds.includes(activeAssessment.id) ? 'Active Assessment' : 'Inactive (Off)'}</span>
+              </button>
+
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 font-sans">Max Marks:</span>
                 <input
                   type="number"
                   min={1}
                   max={500}
+                  disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                   value={activeAssessment.maxMarks}
                   onChange={e => handleUpdateMaxMarks(parseInt(e.target.value) || 20)}
-                  className="w-14 text-center font-bold bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none focus:border-[#990000]"
+                  className={`w-14 text-center font-bold rounded px-1.5 py-0.5 text-xs ${activeAssessmentIds.includes(activeAssessment.id)
+                    ? 'bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000]'
+                    : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                    }`}
                 />
               </div>
 
@@ -2254,10 +2682,19 @@ export const TeacherCourseBatchPage: React.FC = () => {
                               type="number"
                               min={0}
                               max={activeAssessment.maxMarks}
+                              disabled={!activeAssessmentIds.includes(activeAssessment.id)}
                               value={mark}
-                              onChange={e => handleUpdateMarks(s.id, parseFloat(e.target.value) || 0)}
+                              placeholder={activeAssessmentIds.includes(activeAssessment.id) ? '' : 'Off'}
+                              onChange={e => {
+                                if (!activeAssessmentIds.includes(activeAssessment.id)) return;
+                                handleUpdateMarks(s.id, parseFloat(e.target.value) || 0);
+                              }}
                               onClick={e => e.stopPropagation()}
-                              className="w-16 text-center font-mono font-bold text-xs bg-slate-50 border border-slate-300 rounded px-2 py-1 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white"
+                              className={`w-16 text-center font-mono font-bold text-xs rounded px-2 py-1 ${activeAssessmentIds.includes(activeAssessment.id)
+                                ? 'bg-slate-50 border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000] focus:bg-white'
+                                : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                }`}
+                              title={!activeAssessmentIds.includes(activeAssessment.id) ? 'Assessment is inactive' : undefined}
                             />
                             <span className="font-mono text-slate-400">/ {activeAssessment.maxMarks}</span>
                           </div>
@@ -2349,13 +2786,12 @@ export const TeacherCourseBatchPage: React.FC = () => {
                         return (
                           <td key={d} className="p-2 text-center">
                             <span
-                              className={`px-1 rounded font-bold text-[10px] ${
-                                st === 'Present'
-                                  ? 'text-emerald-700 bg-emerald-50'
-                                  : st === 'Late'
+                              className={`px-1 rounded font-bold text-[10px] ${st === 'Present'
+                                ? 'text-emerald-700 bg-emerald-50'
+                                : st === 'Late'
                                   ? 'text-amber-700 bg-amber-50'
                                   : 'text-rose-700 bg-rose-50'
-                              }`}
+                                }`}
                             >
                               {st[0]}
                             </span>
@@ -2390,8 +2826,11 @@ export const TeacherCourseBatchPage: React.FC = () => {
             batch={batch}
             section={section}
             maxMarksMap={maxMarksMap}
+            activeAssessmentIds={activeAssessmentIds}
+            onToggleAssessmentActive={handleToggleAssessmentActive}
             onUpdateAttendance={handleToggleAttendanceForStudentDate}
             onUpdateAssessmentMarks={handleUpdateAnyStudentAssessmentMark}
+            onUpdateMaxMarks={handleUpdateMaxMarksForAssessment}
             onAddLectureDate={handleAddLectureDate}
             onDeleteLectureDate={handleDeleteLectureDate}
             onClearLectureDate={handleClearLectureDate}
@@ -2420,6 +2859,8 @@ export const TeacherCourseBatchPage: React.FC = () => {
             teacherDeptCode={teacherDeptCode}
             classDates={classDates}
             maxMarksMap={maxMarksMap}
+            activeAssessmentIds={activeAssessmentIds}
+            onToggleAssessmentActive={handleToggleAssessmentActive}
             onUpdateAttendance={handleUpdateStudentAttendanceForDate}
             onUpdateBatchAttendance={handleToggleAttendanceForStudentDate}
             onUpdateAssessmentMarks={handleUpdateStudentAssessmentMarks}
@@ -2500,7 +2941,7 @@ export const TeacherCourseBatchPage: React.FC = () => {
               });
               localStorage.setItem(enrolledKey, JSON.stringify(currentList));
             }
-          } catch {}
+          } catch { }
 
           setStudents((prev) => {
             const exists = prev.some((s) => s.roll === newStudent.roll);

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   BookOpen,
   Calendar,
+  Building2,
 } from 'lucide-react';
 
 interface DepartmentLayoutProps {
@@ -39,6 +40,13 @@ export const DepartmentLayout: React.FC<DepartmentLayoutProps> = ({ children }) 
       shortLabel: 'Overview',
       path: `/deptment/${currentDept.code}`,
       icon: Home,
+    },
+    {
+      id: 'details',
+      label: 'Department Details',
+      shortLabel: 'Details',
+      path: `/deptment/${currentDept.code}/details`,
+      icon: Building2,
     },
     {
       id: 'batches',
@@ -94,13 +102,6 @@ export const DepartmentLayout: React.FC<DepartmentLayoutProps> = ({ children }) 
       label: 'Course Registrations',
       shortLabel: 'Registration',
       path: `/deptment/${currentDept.code}/course-registration`,
-      icon: FileSpreadsheet,
-    },
-    {
-      id: 'routine-matrix',
-      label: 'Routine Matrix',
-      shortLabel: 'Matrix',
-      path: `/deptment/${currentDept.code}/routine-matrix`,
       icon: FileSpreadsheet,
     },
     {

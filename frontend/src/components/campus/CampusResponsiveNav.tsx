@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, CalendarClock, GraduationCap, Bell, User } from 'lucide-react';
+import { Home, CalendarClock, BookOpen, Bell, User } from 'lucide-react';
 import { CampusRole, ActiveNavTab, ROLE_THEMES } from './CampusTypes';
 import { UnifiedDesktopNavbar } from '../layout/UnifiedDesktopNavbar';
 
@@ -80,26 +80,26 @@ export const CampusResponsiveNav: React.FC<CampusResponsiveNavProps> = ({
             </span>
           </button>
 
-          {/* Tab 3: Activities */}
+          {/* Tab 3: Courses */}
           <button
-            onClick={() => onTabChange('activities')}
+            onClick={() => onTabChange('course')}
             className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
-              activeTab === 'activities'
+              activeTab === 'course' || activeTab === 'activities'
                 ? 'text-white font-bold scale-105'
                 : 'text-white/70 hover:text-white font-normal'
             }`}
           >
-            <GraduationCap
+            <BookOpen
               className={`w-5 h-5 transition-all ${
-                activeTab === 'activities' ? 'stroke-[2.6]' : 'stroke-[1.8]'
+                activeTab === 'course' || activeTab === 'activities' ? 'stroke-[2.6]' : 'stroke-[1.8]'
               }`}
             />
             <span
               className={`text-[10px] mt-0.5 tracking-tight ${
-                activeTab === 'activities' ? 'font-bold' : 'font-normal'
+                activeTab === 'course' || activeTab === 'activities' ? 'font-bold' : 'font-normal'
               }`}
             >
-              Activities
+              Courses
             </span>
           </button>
 

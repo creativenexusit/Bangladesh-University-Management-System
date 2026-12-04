@@ -18,6 +18,8 @@ import {
   TeacherClassSlot,
   getTeacherWeeklySchedule,
 } from '../data/teacherRoutineData';
+import { useGetAllRoutinesQuery } from '../../../features/routine/routineApi';
+import { getAdminClassRoutines } from '../../../features/admin/adminEntityStore';
 import { ROLE_THEMES, CampusRole } from '../CampusTypes';
 
 interface TeacherRoutineViewProps {
@@ -50,10 +52,81 @@ export const TeacherRoutineView: React.FC<TeacherRoutineViewProps> = ({
     );
   }, [selectedTeacherId]);
 
-  // Weekly Schedule
+  const { data: allRoutinesData } = useGetAllRoutinesQuery();
+
+  // Weekly Schedule from Real Database / Admin routines, fallback to faculty directory
   const weeklySchedule = useMemo(() => {
+    let sourceList: any[] = [];
+    if (allRoutinesData?.routines && allRoutinesData.routines.length > 0) {
+      sourceList = allRoutinesData.routines;
+    } else {
+      sourceList = getAdminClassRoutines();
+    }
+
+    if (sourceList && Array.isArray(sourceList) && sourceList.length > 0) {
+      const teacherSlots = sourceList.filter((slot: any) => {
+        const tName = slot.teacherName || slot.courseAssignmentId?.teacherId?.userId?.name || '';
+        const tInitials = slot.teacherCode || slot.courseAssignmentId?.teacherId?.initials || '';
+        const matchName =
+          tName && (activeTeacher.name.toLowerCase().includes(tName.toLowerCase()) || tName.toLowerCase().includes(activeTeacher.name.toLowerCase()));
+        const matchInitials =
+          tInitials &&
+          activeTeacher.initials.toUpperCase() === tInitials.toUpperCase();
+        return matchName || matchInitials;
+      });
+
+      if (teacherSlots.length > 0) {
+        const map: Record<string, TeacherClassSlot[]> = {
+          Saturday: [],
+          Sunday: [],
+          Monday: [],
+          Tuesday: [],
+          Wednesday: [],
+          Thursday: [],
+          Friday: [],
+        };
+
+        teacherSlots.forEach((slot: any) => {
+          const day = slot.dayOfWeek || 'Sunday';
+          const courseCode = slot.courseCode || slot.courseAssignmentId?.courseId?.code || 'CLASS';
+          const courseTitle = slot.courseTitle || slot.courseAssignmentId?.courseId?.title || 'Class Routine';
+          const room = slot.roomCode || slot.roomId?.roomNumber || 'Room TBA';
+          const batchCode = slot.batch || slot.batchId?.batchCode || '65';
+
+          const item: TeacherClassSlot = {
+            id: slot._id || slot.id || `rtn_${Date.now()}`,
+            day,
+            time: `${slot.startTime} - ${slot.endTime}`,
+            startTime: slot.startTime || '08:00 AM',
+            endTime: slot.endTime || '09:20 AM',
+            duration: '1h 20m',
+            courseCode,
+            courseTitle,
+            type: ((slot.type || slot.courseAssignmentId?.courseId?.type || courseTitle || 'Theory').toUpperCase().includes('LAB')) ? 'Lab' : 'Theory',
+            credits: slot.courseAssignmentId?.courseId?.credits || 3.0,
+            deptCode: (slot.deptCode || activeTeacher.deptCode || 'CSE').toUpperCase(),
+            batch: `Batch ${batchCode} (${slot.section || 'A'})`,
+            batchNumber: parseInt(batchCode.replace(/\D/g, '') || '65', 10),
+            section: slot.section || 'A',
+            room,
+            building: slot.floor ? `Academic Complex (${slot.floor})` : 'Academic Complex',
+            studentsCount: 45,
+            status: 'Upcoming',
+            crName: 'Class Representative',
+            crPhone: '+880 1700-000000',
+            topic: courseTitle,
+          };
+
+          if (!map[day]) map[day] = [];
+          map[day].push(item);
+        });
+
+        return map;
+      }
+    }
+
     return getTeacherWeeklySchedule(activeTeacher.id);
-  }, [activeTeacher.id]);
+  }, [activeTeacher, allRoutinesData]);
 
   // Slots for selected day
   const daySlots = useMemo(() => {

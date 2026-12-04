@@ -20,6 +20,7 @@ export const apiSlice = createApi({
     'Routine',
     'Attendance',
     'Examination',
+    'Campus',
   ],
   endpoints: () => ({}),
 });

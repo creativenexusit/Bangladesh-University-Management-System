@@ -91,6 +91,11 @@ export const DepartmentDashboardPage: React.FC = () => {
 
   const deptModules = [
     {
+      title: 'Department Details',
+      desc: 'Public Hub, Clubs, Offices & Profile',
+      path: `/department/${currentDept.code}`,
+    },
+    {
       title: 'Batches',
       desc: `${batches.length} Registered Batches`,
       path: `/deptment/${currentDept.code}/batches`,
@@ -119,11 +124,6 @@ export const DepartmentDashboardPage: React.FC = () => {
       title: 'Course Registrations',
       desc: `${registrations.length} Active Course Enrollments`,
       path: `/deptment/${currentDept.code}/course-registration`,
-    },
-    {
-      title: 'Routine Matrix',
-      desc: 'Weekly Department Class Matrix',
-      path: `/deptment/${currentDept.code}/routine-matrix`,
     },
     {
       title: 'Semester Reset',

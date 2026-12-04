@@ -21,9 +21,23 @@ export interface CachedRoutineRecord {
   updatedAt: number;
 }
 
+export interface CachedExamRoutineRecord {
+  id: string;
+  data: any;
+  updatedAt: number;
+}
+
+export interface CachedAttendanceRecord {
+  id: string;
+  data: any;
+  updatedAt: number;
+}
+
 export class DailyCampusDexieDB extends Dexie {
   attendanceQueue!: Table<OfflineAttendanceRecord, string>;
   cachedRoutines!: Table<CachedRoutineRecord, string>;
+  cachedExamRoutines!: Table<CachedExamRoutineRecord, string>;
+  cachedAttendance!: Table<CachedAttendanceRecord, string>;
   cachedCurriculum!: Table<any, string>;
 
   constructor() {
@@ -31,6 +45,13 @@ export class DailyCampusDexieDB extends Dexie {
     this.version(1).stores({
       attendanceQueue: 'uuid, courseAssignmentId, status, createdAt',
       cachedRoutines: 'id, updatedAt',
+      cachedCurriculum: 'departmentId, updatedAt',
+    });
+    this.version(2).stores({
+      attendanceQueue: 'uuid, courseAssignmentId, status, createdAt',
+      cachedRoutines: 'id, updatedAt',
+      cachedExamRoutines: 'id, updatedAt',
+      cachedAttendance: 'id, updatedAt',
       cachedCurriculum: 'departmentId, updatedAt',
     });
   }

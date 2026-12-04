@@ -18,6 +18,17 @@ export class RoutineController {
     }
   }
 
+  // Delete routine cell
+  static async deleteRoutineSlot(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      await SpreadsheetRoutineService.deleteRoutineSlot(id);
+      res.status(200).json({ success: true, message: 'Routine slot deleted successfully' });
+    } catch (err: any) {
+      res.status(400).json({ success: false, message: err.message });
+    }
+  }
+
   // Get department full spreadsheet view
   static async getDepartmentSpreadsheet(req: Request, res: Response): Promise<void> {
     try {
@@ -28,18 +39,29 @@ export class RoutineController {
     }
   }
 
-  // Get student personalized routine (based on their current active batch & section)
+  // Get all routines across departments or by query filter
+  static async getAllRoutines(req: Request, res: Response): Promise<void> {
+    try {
+      const { departmentId, deptCode } = req.query;
+      const routines = await SpreadsheetRoutineService.getDepartmentSpreadsheet(
+        (departmentId || deptCode || 'ALL') as string
+      );
+      res.status(200).json({ success: true, count: routines.length, routines });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+
+  // Get student personalized routine (based on their batch, section, dept)
   static async getStudentRoutine(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const { batchId, section } = req.query;
-      if (!batchId) {
-        res.status(400).json({ success: false, message: 'batchId query required' });
-        return;
-      }
-      const routines = await SpreadsheetRoutineService.getStudentPersonalizedRoutine(
-        batchId as string,
-        (section as string) || 'A'
-      );
+      const { batchId, batch, deptCode, section } = req.query;
+      const routines = await SpreadsheetRoutineService.getStudentPersonalizedRoutine({
+        batchId: batchId as string,
+        batch: batch as string,
+        deptCode: deptCode as string,
+        section: (section as string) || 'A',
+      });
       res.status(200).json({ success: true, count: routines.length, routines });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -49,7 +71,8 @@ export class RoutineController {
   // Get teacher personalized schedule
   static async getTeacherSchedule(req: Request, res: Response): Promise<void> {
     try {
-      const routines = await SpreadsheetRoutineService.getTeacherSchedule(req.params.teacherProfileId);
+      const { teacherProfileId } = req.params;
+      const routines = await SpreadsheetRoutineService.getTeacherSchedule(teacherProfileId);
       res.status(200).json({ success: true, count: routines.length, routines });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

@@ -8,4 +8,5 @@ export { CampusSubpageWrapper } from './CampusSubpageWrapper';
 export { TopCampusBanner } from './TopCampusBanner';
 export { AdsAndBannerCard } from './AdsAndBannerCard';
 export { CoCurricularSection } from './CoCurricularSection';
+export { SocialMediaSection } from './SocialMediaSection';
 export * from './CampusTypes';

@@ -35,6 +35,7 @@ import {
   Copy,
   Check,
   GraduationCap,
+  ShieldCheck,
   Droplet,
   UploadCloud,
   Download,
@@ -57,6 +58,7 @@ interface StudentItem {
   section: string;
   semester: number;
   status: 'Active' | 'On Leave' | 'Expired';
+  isCR?: boolean;
 }
 
 export const CentralAdminStudentsPage: React.FC = () => {
@@ -142,6 +144,7 @@ export const CentralAdminStudentsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBatch, setSelectedBatch] = useState<string>('ALL');
   const [selectedSection, setSelectedSection] = useState<string>('ALL');
+  const [selectedSemester, setSelectedSemester] = useState<string>('ALL');
   const [selectedBloodGroup, setSelectedBloodGroup] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [copiedField, setCopiedField] = useState<{ id: string; type: 'email' | 'phone' } | null>(null);
@@ -236,10 +239,12 @@ export const CentralAdminStudentsPage: React.FC = () => {
   const [formDeptCode, setFormDeptCode] = useState('CSE');
   const [formBatch, setFormBatch] = useState('56');
   const [formSection, setFormSection] = useState('A');
+  const [formSemester, setFormSemester] = useState<number>(1);
   const [formBloodGroup, setFormBloodGroup] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPhone, setFormPhone] = useState('');
   const [formStatus, setFormStatus] = useState<StudentItem['status']>('Active');
+  const [formIsCR, setFormIsCR] = useState<boolean>(false);
 
   // Form Cascading: Dependent Batches based on formDeptCode
   const formDeptObj = useMemo(() => {
@@ -459,11 +464,45 @@ export const CentralAdminStudentsPage: React.FC = () => {
       const matchesSection =
         selectedSection === 'ALL' ||
         (s.section && s.section.trim().toUpperCase() === selectedSection.trim().toUpperCase());
+      const matchesSemester = selectedSemester === 'ALL' || String(s.semester) === selectedSemester;
       const matchesBlood = selectedBloodGroup === 'ALL' || s.bloodGroup === selectedBloodGroup;
 
-      return matchesSearch && matchesDept && matchesBatch && matchesSection && matchesBlood;
+      return matchesSearch && matchesDept && matchesBatch && matchesSection && matchesSemester && matchesBlood;
     });
-  }, [students, searchQuery, selectedDept, selectedBatch, selectedSection, selectedBloodGroup]);
+  }, [students, searchQuery, selectedDept, selectedBatch, selectedSection, selectedSemester, selectedBloodGroup]);
+
+  
+  const handleToggleCR = async (student: StudentItem) => {
+    if (student.isCR) {
+      try {
+        await updateStudentApi({ id: student.id, data: { isCR: false } }).unwrap();
+        showToast(`${student.name} is no longer CR.`, 'success');
+        refetchStudents();
+      } catch (e: any) {
+        showToast(e?.data?.message || 'Failed to update CR status', 'error');
+      }
+    } else {
+      const batchCRCount = students.filter(
+        s => s.deptCode === student.deptCode && s.batch === student.batch && s.isCR
+      ).length;
+
+      if (batchCRCount >= 2) {
+        showToast(
+          `ব্যাচ ${student.batch}-এ ইতিমধ্যেই ২ জন CR আছেন! এক ব্যাচে সর্বোচ্চ ২ জন CR হতে পারে।`,
+          'warning'
+        );
+        return;
+      }
+
+      try {
+        await updateStudentApi({ id: student.id, data: { isCR: true } }).unwrap();
+        showToast(`${student.name} কে Batch ${student.batch}-এর CR নির্ধারণ করা হয়েছে।`, 'success');
+        refetchStudents();
+      } catch (e: any) {
+        showToast(e?.data?.message || 'Failed to update CR status', 'error');
+      }
+    }
+  };
 
   const handleOpenCreateModal = () => {
     setEditingStudent(null);
@@ -476,6 +515,7 @@ export const CentralAdminStudentsPage: React.FC = () => {
     const initialBatchInfo = formUniqueBatches.find((b) => b.batchCode === initialBatch);
     const initialSec = initialBatchInfo?.sections?.[0] || 'A';
     setFormSection(initialSec);
+    setFormSemester(initialBatchInfo?.currentSemester || 1);
     setFormBloodGroup('');
     setFormEmail('');
     setFormPhone('');
@@ -490,6 +530,7 @@ export const CentralAdminStudentsPage: React.FC = () => {
     setFormDeptCode(student.deptCode || 'CSE');
     setFormBatch(student.batch || '56');
     setFormSection(student.section || 'A');
+    setFormSemester(student.semester || 1);
     setFormBloodGroup(student.bloodGroup || '');
     setFormEmail(student.email);
     setFormPhone(student.phone);
@@ -541,6 +582,8 @@ export const CentralAdminStudentsPage: React.FC = () => {
       batchNumber: formBatch.trim(),
       section: formSection.trim().toUpperCase(),
       currentSection: formSection.trim().toUpperCase(),
+      currentSemester: Number(formSemester) || 1,
+      semester: Number(formSemester) || 1,
       bloodGroup: formBloodGroup.trim(),
       email: cleanEmail,
       phone: formPhone.trim(),
@@ -1048,8 +1091,25 @@ export const CentralAdminStudentsPage: React.FC = () => {
               </select>
             </div>
 
+            {/* Semester Select */}
+            <div className="flex items-center gap-1.5">
+              <label className="text-xs font-bold text-slate-600 shrink-0">Semester:</label>
+              <select
+                value={selectedSemester}
+                onChange={e => setSelectedSemester(e.target.value)}
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#8E040D] cursor-pointer"
+              >
+                <option value="ALL">All Semesters</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(sem => (
+                  <option key={sem} value={String(sem)}>
+                    {sem === 1 ? '1st' : sem === 2 ? '2nd' : sem === 3 ? '3rd' : `${sem}th`} Sem
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Reset All Filters Button */}
-            {(searchQuery || selectedBatch !== 'ALL' || selectedSection !== 'ALL' || selectedBloodGroup !== 'ALL') && (
+            {(searchQuery || selectedBatch !== 'ALL' || selectedSection !== 'ALL' || selectedSemester !== 'ALL' || selectedBloodGroup !== 'ALL') && (
               <button
                 type="button"
                 onClick={() => {
@@ -1094,8 +1154,10 @@ export const CentralAdminStudentsPage: React.FC = () => {
                   <th className="py-3 px-4">Student ID</th>
                   <th className="py-3 px-4">Full Name</th>
                   <th className="py-3 px-4">Department & Batch</th>
+                  <th className="py-3 px-4">Semester</th>
                   <th className="py-3 px-4">Blood</th>
                   <th className="py-3 px-4">Login & Contact</th>
+                  <th className="py-3 px-4 text-center">CR</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -1117,6 +1179,11 @@ export const CentralAdminStudentsPage: React.FC = () => {
                         <span className="font-mono text-[#8E040D] mr-1">{student.deptCode}</span>
                         <span>• Batch {student.batch} (Sec {student.section})</span>
                       </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        {student.semester ? `${student.semester}${['th','st','nd','rd'][(student.semester%100-20)%10] || ['th','st','nd','rd'][student.semester%100] || 'th'} Sem` : '1st Sem'}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       {student.bloodGroup ? (
@@ -1234,9 +1301,12 @@ export const CentralAdminStudentsPage: React.FC = () => {
                 </div>
 
                 <h3 className="text-sm font-bold text-slate-900 mt-2">{student.name}</h3>
-                <div className="text-xs font-semibold text-slate-700 mt-0.5">
-                  <span className="text-[#8E040D] mr-1">{student.deptCode}</span>
+                <div className="text-xs font-semibold text-slate-700 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[#8E040D] font-mono mr-1">{student.deptCode}</span>
                   <span>• Batch {student.batch} (Sec {student.section})</span>
+                  <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-mono font-bold">
+                    {student.semester ? `${student.semester}${['th','st','nd','rd'][(student.semester%100-20)%10] || ['th','st','nd','rd'][student.semester%100] || 'th'} Sem` : '1st Sem'}
+                  </span>
                 </div>
 
                 <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
@@ -1406,8 +1476,13 @@ export const CentralAdminStudentsPage: React.FC = () => {
                         const newBatch = e.target.value.trim().toUpperCase();
                         setFormBatch(newBatch);
                         const bInfo = formUniqueBatches.find((b) => b.batchCode === newBatch);
-                        if (bInfo && bInfo.sections && bInfo.sections.length > 0) {
-                          setFormSection(bInfo.sections[0]);
+                        if (bInfo) {
+                          if (bInfo.sections && bInfo.sections.length > 0) {
+                            setFormSection(bInfo.sections[0]);
+                          }
+                          if (bInfo.currentSemester) {
+                            setFormSemester(bInfo.currentSemester);
+                          }
                         }
                       }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
@@ -1472,23 +1547,74 @@ export const CentralAdminStudentsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Blood Group */}
+                {/* Current Semester (Auto-populated from Batch, with manual edit option) */}
                 <div>
-                  <label className="block text-[11px] font-mono uppercase font-bold text-slate-700 mb-1">
-                    Blood Group
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-mono uppercase font-bold text-slate-700">
+                      Current Semester *
+                    </label>
+                    <span className="text-[10px] text-red-700 font-bold bg-red-50 border border-red-200 px-1.5 py-0.5 rounded font-mono">
+                      {formSemester === 1 ? '1st' : formSemester === 2 ? '2nd' : formSemester === 3 ? '3rd' : `${formSemester}th`} Semester
+                    </span>
+                  </div>
                   <select
-                    value={formBloodGroup}
-                    onChange={e => setFormBloodGroup(e.target.value)}
+                    value={formSemester}
+                    onChange={e => setFormSemester(Number(e.target.value) || 1)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
                   >
-                    <option value="">Select Blood Group</option>
-                    {BLOOD_GROUPS.map(bg => (
-                      <option key={bg} value={bg}>
-                        {bg}
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(sem => (
+                      <option key={sem} value={sem}>
+                        {sem === 1 ? '1st' : sem === 2 ? '2nd' : sem === 3 ? '3rd' : `${sem}th`} Semester
                       </option>
                     ))}
                   </select>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Auto-synced from Batch {formBatch || 'current'}, or select manually.
+                  </p>
+                </div>
+
+                {/* Blood Group & CR Switch (Same Line) */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-mono uppercase font-bold text-slate-700">
+                      Blood Group
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={formBloodGroup}
+                      onChange={e => setFormBloodGroup(e.target.value)}
+                      className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Select Blood Group</option>
+                      {BLOOD_GROUPS.map(bg => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+
+                    {/* Compact CR and Switch */}
+                    <div
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors shrink-0 ${
+                        formIsCR
+                          ? 'bg-amber-50 border-amber-300 text-amber-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                      }`}
+                      title={formIsCR ? 'Student is Class Representative (CR)' : 'Click switch to mark as CR'}
+                    >
+                      <span className="text-xs font-bold font-mono">CR</span>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formIsCR}
+                          onChange={(e) => setFormIsCR(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-7 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Status */}

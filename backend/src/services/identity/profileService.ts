@@ -398,6 +398,7 @@ export class ProfileService {
     status?: string;
     tenureStatus?: 'ACTIVE' | 'EXPIRED' | 'GRADUATED';
     password?: string;
+    isCR?: boolean;
   }) {
     if (!data.studentId || !data.name) {
       throw new Error('Student ID and Full Name are required');
@@ -510,6 +511,7 @@ export class ProfileService {
       admissionYear,
       passingYear,
       tenureStatus,
+      isCR: data.isCR !== undefined ? Boolean(data.isCR) : false,
     });
 
     const populated = await StudentProfile.findById(studentProfile._id)
@@ -639,11 +641,20 @@ export class ProfileService {
     if (data.currentSection || data.section) {
       profile.currentSection = (data.currentSection || data.section).trim().toUpperCase();
     }
+    if (data.currentSemester !== undefined || data.semester !== undefined) {
+      const parsedSem = Number(data.currentSemester || data.semester);
+      if (!isNaN(parsedSem) && parsedSem >= 1) {
+        profile.currentSemester = Math.min(12, Math.max(1, parsedSem));
+      }
+    }
     if (data.bloodGroup !== undefined) {
       profile.bloodGroup = data.bloodGroup.trim().toUpperCase();
     }
     if (data.status) {
       profile.tenureStatus = data.status === 'Expired' ? 'EXPIRED' : 'ACTIVE';
+    }
+    if (data.isCR !== undefined) {
+      profile.isCR = Boolean(data.isCR);
     }
 
     if (data.departmentId || data.deptCode) {

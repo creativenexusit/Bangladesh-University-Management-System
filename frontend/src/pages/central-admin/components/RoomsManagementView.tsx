@@ -127,7 +127,7 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
   const [selectedDept, setSelectedDept] = useState<string>(initialDeptFilter || 'ALL');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
 
-  // RTK Query API Hooks - Direct Live Database Connection (No Mock/Seed)
+  // RTK Query API Hooks - Direct live Connection (No Mock/Seed)
   const {
     data: apiData,
     isLoading: isApiLoading,
@@ -154,7 +154,7 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
     return list;
   }, [deptsApiData]);
 
-  // Dynamically constructed from live database departments
+  // Dynamically constructed from live departments
   const departmentOptions = useMemo(() => {
     const opts: { code: string; label: string }[] = [];
 
@@ -369,13 +369,12 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
       {/* Toast Notification (Bottom Right, Clean & Dynamic) */}
       {toast && (
         <div
-          className={`fixed bottom-6 right-6 z-[9999] max-w-md bg-white text-slate-800 p-4 rounded-xl shadow-2xl border text-xs font-medium flex items-start gap-3 transition-all animate-in fade-in slide-in-from-bottom-3 duration-200 ${
-            toast.type === 'error'
+          className={`fixed bottom-6 right-6 z-[9999] max-w-md bg-white text-slate-800 p-4 rounded-xl shadow-2xl border text-xs font-medium flex items-start gap-3 transition-all animate-in fade-in slide-in-from-bottom-3 duration-200 ${toast.type === 'error'
               ? 'border-red-300 ring-2 ring-red-100'
               : toast.type === 'warning'
-              ? 'border-amber-300 ring-2 ring-amber-100'
-              : 'border-emerald-300 ring-2 ring-emerald-100'
-          }`}
+                ? 'border-amber-300 ring-2 ring-amber-100'
+                : 'border-emerald-300 ring-2 ring-emerald-100'
+            }`}
         >
           {toast.type === 'error' && (
             <div className="w-6 h-6 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-200 mt-0.5">
@@ -394,13 +393,12 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
           )}
           <div className="flex-1 min-w-0 pr-1">
             <span
-              className={`font-bold block text-xs ${
-                toast.type === 'error'
+              className={`font-bold block text-xs ${toast.type === 'error'
                   ? 'text-red-700'
                   : toast.type === 'warning'
-                  ? 'text-amber-700'
-                  : 'text-slate-900'
-              }`}
+                    ? 'text-amber-700'
+                    : 'text-slate-900'
+                }`}
             >
               {toast.type === 'error' ? 'Notice Error' : toast.type === 'warning' ? 'Warning' : 'Success'}
             </span>
@@ -449,11 +447,10 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
           <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
             <button
               onClick={() => setViewMode('cards')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === 'cards'
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${viewMode === 'cards'
                   ? 'bg-[#8E040D] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
               title="Card View"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -461,11 +458,10 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
             </button>
             <button
               onClick={() => setViewMode('table')}
-              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === 'table'
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${viewMode === 'table'
                   ? 'bg-[#8E040D] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
               title="Table View"
             >
               <Table className="w-3.5 h-3.5" />
@@ -563,20 +559,20 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
               selectedFloor !== 'ALL' ||
               (selectedDept !== 'ALL' && !isDeptView) ||
               searchQuery) && (
-              <button
-                onClick={() => {
-                  setSelectedBuilding('ALL');
-                  setSelectedType('ALL');
-                  setSelectedStatus('ALL');
-                  setSelectedFloor('ALL');
-                  setSelectedDept(initialDeptFilter || 'ALL');
-                  setSearchQuery('');
-                }}
-                className={`text-xs ${accentColor} hover:underline font-bold px-2 py-1 cursor-pointer`}
-              >
-                Reset
-              </button>
-            )}
+                <button
+                  onClick={() => {
+                    setSelectedBuilding('ALL');
+                    setSelectedType('ALL');
+                    setSelectedStatus('ALL');
+                    setSelectedFloor('ALL');
+                    setSelectedDept(initialDeptFilter || 'ALL');
+                    setSearchQuery('');
+                  }}
+                  className={`text-xs ${accentColor} hover:underline font-bold px-2 py-1 cursor-pointer`}
+                >
+                  Reset
+                </button>
+              )}
           </div>
         </div>
       </div>
@@ -636,13 +632,12 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
                         </span>
                       </div>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          room.status === 'Available'
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${room.status === 'Available'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : room.status === 'Occupied'
-                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
                       >
                         {room.status}
                       </span>
@@ -728,13 +723,12 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
                       <td className="py-3 px-4 font-mono text-slate-800">{room.capacity} seats</td>
                       <td className="py-3 px-4 text-center">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            room.status === 'Available'
+                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${room.status === 'Available'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : room.status === 'Occupied'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
                         >
                           {room.status}
                         </span>
@@ -928,11 +922,10 @@ export const RoomsManagementView: React.FC<RoomsManagementViewProps> = ({
                         type="button"
                         key={fac}
                         onClick={() => handleToggleFacility(fac)}
-                        className={`text-xs px-2.5 py-1 rounded-md font-medium border transition-colors cursor-pointer ${
-                          isSelected
+                        className={`text-xs px-2.5 py-1 rounded-md font-medium border transition-colors cursor-pointer ${isSelected
                             ? 'bg-[#8E040D] text-white border-[#8E040D]'
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         {fac}
                       </button>

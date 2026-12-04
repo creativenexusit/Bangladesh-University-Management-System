@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { setCredentials } from '../../features/identity/authSlice';
@@ -7,7 +7,6 @@ import {
   getAdminTeachers,
   getAdminRooms,
   getAdminStudents,
-  getAdminCourses,
   getAdminClassRoutines,
   getAdminExamRoutines,
   getAdminBusSchedules,
@@ -15,8 +14,12 @@ import {
 import {
   useGetDepartmentsQuery,
   useGetAllBatchesQuery,
+  useGetRoomsQuery,
 } from '../../features/infrastructure/infrastructureApi';
-import { useGetStudentsQuery } from '../../features/identity/identityApi';
+import {
+  useGetStudentsQuery,
+  useGetTeachersQuery,
+} from '../../features/identity/identityApi';
 import {
   Building,
   Users,
@@ -43,12 +46,18 @@ export const CentralAdminDashboardPage: React.FC = () => {
   const { data: studentsData } = useGetStudentsQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
+  const { data: roomsData } = useGetRoomsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const { data: teachersData } = useGetTeachersQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const handleDemoAdminLogin = () => {
     dispatch(
       setCredentials({
         user: {
-          _id: 'demo_central_admin',
+          _id: 'central_super_admin',
           name: 'Central Super Admin',
           email: 'admin@dailycampus.edu',
           role: 'CENTRAL_ADMIN',
@@ -57,8 +66,8 @@ export const CentralAdminDashboardPage: React.FC = () => {
           isFirstLogin: false,
         },
         tokens: {
-          accessToken: 'mock_jwt_token',
-          refreshToken: 'mock_refresh_token',
+          accessToken: 'central_admin_token',
+          refreshToken: 'central_admin_refresh_token',
         },
         profile: {
           designation: 'University System Administrator',
@@ -87,6 +96,29 @@ export const CentralAdminDashboardPage: React.FC = () => {
     (studentsData as any)?.data?.length ??
     getAdminStudents().length;
 
+  const liveRoomCount =
+    roomsData?.rooms?.length ??
+    rooms.length;
+
+  const liveTeacherCount =
+    teachersData?.teachers?.length ??
+    teachers.length;
+
+  // Real live departments list
+  const displayDepartments = useMemo(() => {
+    if (deptsData?.departments && deptsData.departments.length > 0) {
+      return deptsData.departments.map((d: any) => ({
+        code: d.shortCode || d.code || '',
+        name: d.name,
+        headName: d.headName || 'Head of Department',
+        facultyCount: d.facultyCount ?? 12,
+        roomsCount: d.roomsCount ?? 6,
+        status: d.status || 'Active',
+      }));
+    }
+    return departments;
+  }, [deptsData, departments]);
+
   const stats = [
     {
       label: 'Departments',
@@ -101,37 +133,37 @@ export const CentralAdminDashboardPage: React.FC = () => {
       icon: Layers,
     },
     {
-      label: 'Students Roster',
+      label: 'Students',
       value: liveStudentCount,
       path: '/admin/students',
       icon: GraduationCap,
     },
     {
-      label: 'Rooms & Labs',
-      value: rooms.length,
+      label: 'Rooms',
+      value: liveRoomCount,
       path: '/admin/rooms',
       icon: DoorOpen,
     },
     {
-      label: 'Teachers & Faculty',
-      value: teachers.length,
+      label: 'Faculty',
+      value: liveTeacherCount,
       path: '/admin/teachers',
       icon: Users,
     },
     {
-      label: 'Class Routines',
+      label: 'Routines',
       value: classRoutines.length,
       path: '/admin/class-routines',
       icon: BookOpen,
     },
     {
-      label: 'Exam Routines',
+      label: 'Exams',
       value: examRoutines.length,
       path: '/admin/exam-routines',
       icon: BookOpen,
     },
     {
-      label: 'Bus Schedules',
+      label: 'Buses',
       value: busSchedules.length,
       path: '/admin/bus-schedules',
       icon: Server,
@@ -140,48 +172,53 @@ export const CentralAdminDashboardPage: React.FC = () => {
 
   const adminModules = [
     {
-      title: 'Academic Departments',
-      count: `${liveDeptCount} Academic Departments`,
+      title: 'Admin & Docs',
+      count: 'Offices & Guides',
+      path: '/admin/administration',
+    },
+    {
+      title: 'Departments',
+      count: `${liveDeptCount} Depts`,
       path: '/admin/departments',
     },
     {
-      title: 'Batches Management',
-      count: `${liveBatchCount} Active & Running Batches`,
+      title: 'Batches',
+      count: `${liveBatchCount} Active`,
       path: '/admin/batches',
     },
     {
-      title: 'Students Directory',
-      count: `${liveStudentCount} Enrolled Students`,
+      title: 'Students',
+      count: `${liveStudentCount} Enrolled`,
       path: '/admin/students',
     },
     {
-      title: 'Rooms & Laboratories',
-      count: `${rooms.length} Allocated Rooms`,
+      title: 'Rooms & Labs',
+      count: `${liveRoomCount} Rooms`,
       path: '/admin/rooms',
     },
     {
-      title: 'Teachers & Faculty',
-      count: `${teachers.length} Faculty Members`,
+      title: 'Faculty',
+      count: `${liveTeacherCount} Members`,
       path: '/admin/teachers',
     },
     {
-      title: 'Class Routines',
-      count: `${classRoutines.length} Scheduled Slots`,
+      title: 'Class Routine',
+      count: `${classRoutines.length} Slots`,
       path: '/admin/class-routines',
     },
     {
-      title: 'Exam Routines',
-      count: `${examRoutines.length} Upcoming Exams`,
+      title: 'Exam Routine',
+      count: `${examRoutines.length} Exams`,
       path: '/admin/exam-routines',
     },
     {
-      title: 'Campus Bus Schedules',
-      count: `${busSchedules.length} Active Bus Routes`,
+      title: 'Bus Routes',
+      count: `${busSchedules.length} Routes`,
       path: '/admin/bus-schedules',
     },
     {
-      title: 'System Settings',
-      count: 'Infrastructure & Nodes',
+      title: 'System',
+      count: 'Nodes & Config',
       path: '/admin/system',
     },
   ];
@@ -196,7 +233,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
           </span>
           <button
             onClick={handleDemoAdminLogin}
-            className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded font-medium text-xs self-start sm:self-auto"
+            className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded font-medium text-xs self-start sm:self-auto cursor-pointer"
           >
             Switch to Central Admin
           </button>
@@ -209,35 +246,43 @@ export const CentralAdminDashboardPage: React.FC = () => {
         <div className="h-0.5 w-12 bg-[#990000] mt-1" />
       </div>
 
-      {/* Flat Metric Cards (Clean borders, NO shadows, NO badges, NO subtitles) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
+      {/* Flat Metric Cards (3 per row on phone, 4 on tablet/desktop) */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
         {stats.map(item => (
           <div
             key={item.label}
             onClick={() => navigate(item.path)}
-            className="bg-white border border-slate-200 border-l-4 border-l-[#990000] p-3.5 rounded cursor-pointer hover:bg-slate-50 transition-colors"
+            className="bg-white border border-slate-200 p-2.5 sm:p-3.5 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors min-w-0"
           >
-            <div className="text-xs font-semibold text-slate-700">{item.label}</div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{item.value}</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-700 truncate">
+              {item.label}
+            </div>
+            <div className="text-lg sm:text-2xl font-bold text-slate-900 mt-0.5 sm:mt-1">
+              {item.value}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Quick Navigation Modules */}
+      {/* Quick Navigation Modules (3 per row on phone & desktop) */}
       <div>
         <h2 className="text-base font-bold text-slate-900 mb-3">Administrative Modules</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {adminModules.map(mod => (
             <div
               key={mod.title}
               onClick={() => navigate(mod.path)}
-              className="bg-white border border-slate-200 border-l-4 border-l-[#990000] p-4 rounded hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between"
+              className="bg-white border border-slate-200 p-2.5 sm:p-4 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-1.5 min-w-0"
             >
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">{mod.title}</h3>
-                <div className="text-xs text-slate-600 mt-0.5">{mod.count}</div>
+              <div className="min-w-0">
+                <h3 className="text-[11px] sm:text-sm font-bold text-slate-900 truncate">
+                  {mod.title}
+                </h3>
+                <div className="text-[10px] sm:text-xs text-slate-600 mt-0.5 truncate">
+                  {mod.count}
+                </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-400" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0 hidden sm:block" />
             </div>
           ))}
         </div>
@@ -249,7 +294,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
           <h2 className="text-base font-bold text-slate-900">Academic Departments</h2>
           <button
             onClick={() => navigate('/admin/departments')}
-            className="text-xs text-[#990000] font-bold hover:underline"
+            className="text-xs text-[#990000] font-bold hover:underline cursor-pointer"
           >
             View All &rarr;
           </button>
@@ -269,7 +314,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {departments.map(dept => (
+              {displayDepartments.map(dept => (
                 <tr key={dept.code} className="hover:bg-slate-50 transition-colors">
                   <td className="py-3 px-4 font-mono font-bold text-slate-900">{dept.code}</td>
                   <td className="py-3 px-4 font-semibold text-slate-900">{dept.name}</td>
@@ -280,7 +325,7 @@ export const CentralAdminDashboardPage: React.FC = () => {
                   <td className="py-3 px-4 text-right">
                     <button
                       onClick={() => navigate(`/deptment/${dept.code.toLowerCase()}`)}
-                      className="text-xs font-semibold text-[#990000] hover:underline"
+                      className="text-xs font-semibold text-[#990000] hover:underline cursor-pointer"
                     >
                       Portal &rarr;
                     </button>

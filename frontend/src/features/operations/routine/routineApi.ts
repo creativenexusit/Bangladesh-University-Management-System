@@ -39,10 +39,6 @@ export const routineApi = apiSlice.injectEndpoints({
       },
       providesTags: ['Routine'],
     }),
-    getBusSchedules: builder.query({
-      query: () => '/routine/bus-schedules',
-      providesTags: ['Routine'],
-    }),
   }),
 });
 
@@ -53,7 +49,6 @@ export const {
   useGetTeacherScheduleQuery,
   useUploadExcelRoutineMutation,
   useGetNoticesQuery,
-  useGetBusSchedulesQuery,
 } = routineApi;
 
 export const useGetRoutinesQuery = (args: any) =>

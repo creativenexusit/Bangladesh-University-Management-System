@@ -4,6 +4,7 @@ import { CurriculumController } from '../../controllers/infrastructure/curriculu
 import { RoomController } from '../../controllers/infrastructure/roomController.js';
 import { BatchCourseController } from '../../controllers/infrastructure/batchCourseController.js';
 import { SemesterController } from '../../controllers/infrastructure/semesterController.js';
+import { AdministrationController } from '../../controllers/infrastructure/administrationController.js';
 import { authenticate } from '../../middlewares/authMiddleware.js';
 import { requireRoles } from '../../middlewares/roleCheck.js';
 
@@ -114,5 +115,16 @@ router.get(
   requireRoles('CENTRAL_ADMIN', 'DEPT_ADMIN'),
   SemesterController.getStudentSemesterStatus
 );
+
+// ─── Administration & Documents Routes ──────────────────────────────────────────
+router.get('/administration/offices', AdministrationController.getOffices);
+router.post('/administration/offices', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.createOffice);
+router.put('/administration/offices/:id', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.updateOffice);
+router.delete('/administration/offices/:id', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.deleteOffice);
+
+router.get('/administration/documents', AdministrationController.getDocuments);
+router.post('/administration/documents', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.createDocument);
+router.put('/administration/documents/:id', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.updateDocument);
+router.delete('/administration/documents/:id', authenticate, requireRoles('CENTRAL_ADMIN'), AdministrationController.deleteDocument);
 
 export default router;

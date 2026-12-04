@@ -1,4 +1,5 @@
-import React from 'react';
+import { CoursesMobileRoute, ActivitiesResponsiveRedirect } from './CoursesResponsiveWrapper';
+﻿import React from 'react';
 import { Route, Navigate } from 'react-router-dom';
 import {
   CampusDashboardView,
@@ -19,9 +20,16 @@ import {
   DepartmentDetailPageView,
   AdministrationPageView,
   FacilityComingSoonPageView,
+  BloodDonorsPageView,
+  FacultyPageView,
+  ExamRoutinePageView,
 } from '../pages/general';
 import { PublicTeacherProfilePage } from '../pages/teacher/PublicTeacherProfilePage';
 import { PublicStudentProfilePage } from '../pages/student/PublicStudentProfilePage';
+import { ExamRoutineContainer } from '../pages/examination/general/ExamRoutineContainer';
+import { JobsHostelBoardPageView } from '../components/campus/views/JobsHostelBoardPageView';
+import { UnifiedClubsPageView } from '../components/campus/views/UnifiedClubsPageView';
+import { AboutFounderPageView } from '../components/campus/views/AboutFounderPageView';
 
 export const GeneralRoutes = (
   <React.Fragment key="general-routes">
@@ -39,10 +47,108 @@ export const GeneralRoutes = (
       }
     />
     <Route
+      path="/routine/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/routine/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/routine/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
       path="/routine/*"
       element={
         <CampusSubpageWrapper activeTab="routine">
           <RoutinePageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/faculty"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <FacultyPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+
+    {/* 2.5 Exam Routine Public Views (/exam and /exam-routine) */}
+    <Route
+      path="/exam"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode/:batch"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/exam-routine/:deptCode/:batch/:section"
+      element={
+        <CampusSubpageWrapper activeTab="routine">
+          <ExamRoutineContainer />
         </CampusSubpageWrapper>
       }
     />
@@ -72,52 +178,28 @@ export const GeneralRoutes = (
     {/* 4. Courses & Academic Activities */}
     <Route
       path="/courses"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<CoursesMobileRoute />}
     />
     <Route
-      path="/courses/:courseCode/:batch/:section"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      path="/courses/:dept/:subjectName"
+      element={<CoursesMobileRoute />}
     />
     <Route
       path="/courses/:courseCode"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<CoursesMobileRoute />}
     />
     <Route
       path="/course"
-      element={
-        <CampusSubpageWrapper activeTab="course">
-          <CoursePageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
     <Route
       path="/activities"
-      element={
-        <CampusSubpageWrapper activeTab="activities">
-          <ActivitiesPageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
-    <Route path="/activity" element={<Navigate to="/activities" replace />} />
+    <Route path="/activity" element={<ActivitiesResponsiveRedirect />} />
     <Route
       path="/activities/:courseId"
-      element={
-        <CampusSubpageWrapper activeTab="activities">
-          <CourseActivityDetailPageView />
-        </CampusSubpageWrapper>
-      }
+      element={<ActivitiesResponsiveRedirect />}
     />
 
     {/* 5. Campus Notices */}
@@ -150,14 +232,6 @@ export const GeneralRoutes = (
 
     {/* 7. Departments Directory & Detailed Views */}
     <Route
-      path="/department"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDirectoryPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
       path="/dept"
       element={
         <CampusSubpageWrapper activeTab="home">
@@ -165,11 +239,21 @@ export const GeneralRoutes = (
         </CampusSubpageWrapper>
       }
     />
+    <Route path="/department" element={<Navigate to="/dept" replace />} />
+    <Route path="/departments" element={<Navigate to="/dept" replace />} />
     <Route
-      path="/departments"
+      path="/dept/:deptCode"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <DepartmentDirectoryPageView />
+          <DepartmentDetailPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/dept/:deptCode/:tab"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <DepartmentDetailPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -183,22 +267,6 @@ export const GeneralRoutes = (
     />
     <Route
       path="/department/:deptCode/:tab"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDetailPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
-      path="/dept/:deptCode"
-      element={
-        <CampusSubpageWrapper activeTab="home">
-          <DepartmentDetailPageView />
-        </CampusSubpageWrapper>
-      }
-    />
-    <Route
-      path="/dept/:deptCode/:tab"
       element={
         <CampusSubpageWrapper activeTab="home">
           <DepartmentDetailPageView />
@@ -223,6 +291,8 @@ export const GeneralRoutes = (
     />
 
     {/* 8. University Administration & Documents */}
+    <Route path="/adminstration" element={<Navigate to="/administration" replace />} />
+    <Route path="/adminstration/*" element={<Navigate to="/administration" replace />} />
     <Route
       path="/administration"
       element={
@@ -323,7 +393,7 @@ export const GeneralRoutes = (
       path="/blood"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <FacilityComingSoonPageView facilityId="blood" />
+          <BloodDonorsPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -331,7 +401,7 @@ export const GeneralRoutes = (
       path="/blood-club"
       element={
         <CampusSubpageWrapper activeTab="home">
-          <FacilityComingSoonPageView facilityId="blood" />
+          <BloodDonorsPageView />
         </CampusSubpageWrapper>
       }
     />
@@ -380,6 +450,49 @@ export const GeneralRoutes = (
       element={
         <CampusSubpageWrapper activeTab="home">
           <FacilityComingSoonPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+
+    <Route
+      path="/clubs"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <UnifiedClubsPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route path="/club" element={<Navigate to="/clubs" replace />} />
+    <Route
+      path="/jobs"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <JobsHostelBoardPageView type="JOB" />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/hostel"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <JobsHostelBoardPageView type="HOSTEL" />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route path="/hostal" element={<Navigate to="/hostel" replace />} />
+    <Route
+      path="/about"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <AboutFounderPageView />
+        </CampusSubpageWrapper>
+      }
+    />
+    <Route
+      path="/alumni"
+      element={
+        <CampusSubpageWrapper activeTab="home">
+          <FacilityComingSoonPageView facilityId="alumni" />
         </CampusSubpageWrapper>
       }
     />

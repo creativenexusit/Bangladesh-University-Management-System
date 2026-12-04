@@ -145,7 +145,7 @@ export const identityApi = apiSlice.injectEndpoints({
       query: ({ id, ...body }) => ({
         url: `/identity/students/${id}`,
         method: 'PUT',
-        body,
+        body: body.data !== undefined ? body.data : body,
       }),
       invalidatesTags: ['Identity'],
     }),

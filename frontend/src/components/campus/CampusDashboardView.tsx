@@ -5,6 +5,9 @@ import { TopCampusBanner } from './TopCampusBanner';
 import { CampusQuickGrid } from './CampusQuickGrid';
 import { AdsAndBannerCard } from './AdsAndBannerCard';
 import { CoCurricularSection } from './CoCurricularSection';
+import { SocialMediaSection } from './SocialMediaSection';
+import { DeveloperContactCard } from './DeveloperContactCard';
+import { MapPin, ArrowRight } from 'lucide-react';
 import { CampusResponsiveNav } from './CampusResponsiveNav';
 import { CampusRoleSwitcher } from './CampusRoleSwitcher';
 import { CampusDesktopPortalView } from './CampusDesktopPortalView';
@@ -105,23 +108,26 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
       navigate('/');
     } else if (tab === 'routine') {
       if (currentRole === 'teacher') {
-        navigate('/routine?mine=true');
+        navigate('/teacher/routine');
       } else {
         navigate(getStudentRoutineUrl());
       }
     } else if (tab === 'bus') {
       navigate('/bus');
     } else if (tab === 'activities') {
-      navigate('/activities');
+      const isPhone = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+      navigate(isPhone ? '/courses' : '/student/courses');
     } else if (tab === 'notice') {
       navigate('/notices');
     } else if (tab === 'profile') {
-      navigate('/profile');
+      if (currentRole === 'teacher') navigate('/teacher/profile');
+      else navigate('/student/profile');
     } else if (tab === 'course') {
       if (currentRole === 'teacher') {
         navigate('/teacher/courses');
       } else {
-        navigate('/student/courses');
+        const isPhone = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+        navigate(isPhone ? '/courses' : '/student/courses');
       }
     } else if (tab === 'number') {
       navigate('/directory');
@@ -130,9 +136,11 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
 
   // Handle Quick Grid Clicks (Direct Real URL Page Navigation)
   const handleQuickGridAction = (action: string) => {
-    if (action === 'routine' || action === 'exam') {
+    if (action === 'exam') {
+      navigate('/exam-routine');
+    } else if (action === 'routine') {
       if (currentRole === 'teacher') {
-        navigate('/routine?mine=true');
+        navigate('/teacher/routine');
       } else {
         navigate(getStudentRoutineUrl());
       }
@@ -141,7 +149,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
     } else if (action === 'portal') {
       window.open('https://busmsportal.azurewebsites.net/LoginPage.aspx', '_blank', 'noopener,noreferrer');
     } else if (action === 'dept') {
-      navigate('/departments');
+      navigate('/dept');
     } else if (action === 'admin') {
       navigate('/administration');
     }
@@ -213,12 +221,14 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                   role={currentRole}
                   onOpenRoutine={() => {
                     if (currentRole === 'teacher') {
-                      navigate('/routine?mine=true');
+                      navigate('/teacher/routine');
                     } else {
                       navigate('/routine');
                     }
                   }}
-                  onOpenExamRoutine={() => navigate('/routine')}
+                  onOpenExamRoutine={() =>
+                    navigate(currentRole === 'teacher' ? '/teacher/exam-routine' : '/exam')
+                  }
                   onOpenCourses={() => {
                     if (currentRole === 'teacher') {
                       navigate('/teacher/courses');
@@ -234,7 +244,7 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                       'noopener,noreferrer'
                     )
                   }
-                  onOpenDepartment={() => navigate('/departments')}
+                  onOpenDepartment={() => navigate('/dept')}
                   onOpenAdmin={() => navigate('/administration')}
                 />
 
@@ -244,11 +254,41 @@ export const CampusDashboardView: React.FC<CampusDashboardViewProps> = ({
                   onClickAction={() => navigate('/campus-life')}
                 />
 
-                {/* Campus Facilities Section (Library, Security, Canteen) */}
+                {/* Campus Facilities Section (Blood, Club, Jobs, Hostel, Alumni, Faculty) */}
                 <CoCurricularSection
                   role={currentRole}
                   onSelectActivity={(facilityId) => navigate(`/${facilityId}`)}
                 />
+
+                {/* Social Media Section (Facebook, YouTube, Website, LinkedIn) */}
+                <SocialMediaSection />
+
+                {/* Mobile Campus Life & Map Card Button (Clean card style, right above Developer section) */}
+                <button
+                  type="button"
+                  onClick={() => navigate('/campus-life')}
+                  className="w-full bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#990000] p-3.5 flex items-center justify-between gap-3 shadow-2xs transition-all cursor-pointer group text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-red-50 text-[#990000] border border-red-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#990000] transition-colors truncate">
+                        Campus Life &amp; Map
+                      </h3>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        29 Campus Photos, Facilities &amp; Google Map Route
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-[#990000] text-slate-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
+                </button>
+
+                {/* Compact Developer Card (Bangla - Nazmul Hasan / Creative Nexus IT) */}
+                <DeveloperContactCard />
               </div>
             </div>
           </div>

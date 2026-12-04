@@ -1,5 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import {
+  useGetAdminOfficesQuery,
+  useGetAdminDocsQuery,
+} from '../../../features/infrastructure/infrastructureApi';
 import {
   ArrowLeft,
   MapPin,
@@ -67,8 +71,11 @@ export const AdministrationPageView: React.FC<AdministrationPageViewProps> = ({
       navigate('/');
     });
 
+  const { data: officesData } = useGetAdminOfficesQuery();
+  const { data: docsData } = useGetAdminDocsQuery();
+
   // 1. University Key Authorities & Offices grouped by Department
-  const officeGroups = [
+  const DEFAULT_OFFICE_GROUPS = [
     {
       dept: 'Vice Chancellor',
       cards: [
@@ -148,7 +155,7 @@ export const AdministrationPageView: React.FC<AdministrationPageViewProps> = ({
   ];
 
   // 2. University Documents
-  const documentGuides = [
+  const DEFAULT_DOCUMENT_GUIDES = [
     {
       id: 'provisional',
       dept: 'Exam Controller',
@@ -275,6 +282,51 @@ export const AdministrationPageView: React.FC<AdministrationPageViewProps> = ({
       ],
     },
   ];
+
+  const officeGroups = useMemo(() => {
+    if (officesData?.offices && officesData.offices.length > 0) {
+      const grouped: Record<string, any[]> = {};
+      officesData.offices.forEach(off => {
+        const d = off.department || 'Other';
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push({
+          id: off.id || off._id,
+          type: off.type,
+          name: off.name,
+          designation: off.designation,
+          title: off.title,
+          room: off.room,
+          location: off.location,
+          phones: off.phones || [],
+          email: off.email,
+        });
+      });
+      return Object.keys(grouped).map(dept => ({
+        dept,
+        cards: grouped[dept],
+      }));
+    }
+    return DEFAULT_OFFICE_GROUPS;
+  }, [officesData]);
+
+  const documentGuides = useMemo(() => {
+    if (docsData?.documents && docsData.documents.length > 0) {
+      return docsData.documents.map(d => ({
+        id: d.id,
+        dept: d.dept,
+        title: d.title,
+        bnTitle: d.bnTitle || '',
+        collectionDesk: d.collectionDesk,
+        contactPerson: d.contactPerson,
+        contactPhone: d.contactPhone,
+        contactEmail: d.contactEmail,
+        timeline: d.timeline,
+        steps: d.steps || [],
+        requiredDocs: d.requiredDocs || [],
+      }));
+    }
+    return DEFAULT_DOCUMENT_GUIDES;
+  }, [docsData]);
 
   // Document groups categorized by department
   const documentGroups = [
@@ -490,7 +542,7 @@ export const AdministrationPageView: React.FC<AdministrationPageViewProps> = ({
                         {/* Numbers & Email placed below in a professional row */}
                         <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            {card.phones.map((phoneNum, pIdx) => (
+                            {(card.phones || []).map((phoneNum: string, pIdx: number) => (
                               <a
                                 key={pIdx}
                                 href={`tel:${phoneNum.replace(/[^0-9]/g, '')}`}
@@ -528,7 +580,7 @@ export const AdministrationPageView: React.FC<AdministrationPageViewProps> = ({
                         {/* Numbers & Email placed below */}
                         <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            {card.phones.map((phoneNum, pIdx) => (
+                            {(card.phones || []).map((phoneNum: string, pIdx: number) => (
                               <a
                                 key={pIdx}
                                 href={`tel:${phoneNum.replace(/[^0-9]/g, '')}`}

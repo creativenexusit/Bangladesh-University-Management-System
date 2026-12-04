@@ -23,6 +23,8 @@ interface TeacherStudentDetailViewProps {
   teacherDeptCode: string;
   classDates: string[];
   maxMarksMap: Record<string, number>;
+  activeAssessmentIds?: string[];
+  onToggleAssessmentActive?: (asgId: string) => void;
   onUpdateAttendance: (dateStr: string, status: 'Present' | 'Late' | 'Absent') => void;
   onUpdateBatchAttendance?: (studentId: string, dateStr: string, status: 'Present' | 'Late' | 'Absent') => void;
   onUpdateAssessmentMarks: (asgId: string, mark: number, max: number) => void;
@@ -39,54 +41,14 @@ interface TeacherStudentDetailViewProps {
 
 const TODAY_STR = getTodayDateString();
 
-export interface CourseAssessmentItem {
-  id: string;
-  name: string;
-  shortName: string;
-  term: 'mid' | 'final';
-  defaultMaxMarks: number;
-}
+import {
+  CourseAssessmentItem,
+  getStudentAssessmentMark,
+  COURSE_TERM_ASSESSMENTS,
+} from './courseAssessmentConstants';
 
-export const getStudentAssessmentMark = (
-  assignmentMarks: Record<string, number> | undefined,
-  asgId: string
-): number | undefined => {
-  if (!assignmentMarks) return undefined;
-  if (typeof assignmentMarks[asgId] === 'number') return assignmentMarks[asgId];
-  if (asgId === 'ct1' && typeof assignmentMarks['c1'] === 'number') return assignmentMarks['c1'];
-  if (asgId === 'ct2' && typeof assignmentMarks['c2'] === 'number') return assignmentMarks['c2'];
-  if (asgId === 'presentation1' && typeof assignmentMarks['presentation'] === 'number') return assignmentMarks['presentation'];
-  if (asgId === 'presentation2' && typeof assignmentMarks['presentation'] === 'number') return assignmentMarks['presentation'];
-  if (asgId === 'class_performance' || asgId === 'class_performance1') {
-    if (typeof assignmentMarks['class_performance'] === 'number') return assignmentMarks['class_performance'];
-    if (typeof assignmentMarks['class_performance1'] === 'number') return assignmentMarks['class_performance1'];
-    if (typeof assignmentMarks['class_assignment1'] === 'number') return assignmentMarks['class_assignment1'];
-    if (typeof assignmentMarks['class_assignment'] === 'number') return assignmentMarks['class_assignment'];
-  }
-  if (asgId === 'class_performance2') {
-    if (typeof assignmentMarks['class_performance2'] === 'number') return assignmentMarks['class_performance2'];
-    if (typeof assignmentMarks['class_assignment2'] === 'number') return assignmentMarks['class_assignment2'];
-  }
-  return undefined;
-};
-
-export const COURSE_TERM_ASSESSMENTS: CourseAssessmentItem[] = [
-  // Mid Term Assessments
-  { id: 'ct1', name: 'CT 1 (C1)', shortName: 'CT 1', term: 'mid', defaultMaxMarks: 20 },
-  { id: 'assignment1', name: 'Assignment 1', shortName: 'Asg 1', term: 'mid', defaultMaxMarks: 10 },
-  { id: 'quiz1', name: 'Quiz 1', shortName: 'Quiz 1', term: 'mid', defaultMaxMarks: 10 },
-  { id: 'presentation1', name: 'Presentation 1', shortName: 'Pres 1', term: 'mid', defaultMaxMarks: 10 },
-  { id: 'class_performance', name: 'Class Performance', shortName: 'Class Perf', term: 'mid', defaultMaxMarks: 10 },
-  { id: 'mid_exam', name: 'Mid Exam', shortName: 'Mid Exam', term: 'mid', defaultMaxMarks: 30 },
-
-  // Final Term Assessments
-  { id: 'ct2', name: 'CT 2 (C2)', shortName: 'CT 2', term: 'final', defaultMaxMarks: 20 },
-  { id: 'assignment2', name: 'Assignment 2', shortName: 'Asg 2', term: 'final', defaultMaxMarks: 10 },
-  { id: 'quiz2', name: 'Quiz 2', shortName: 'Quiz 2', term: 'final', defaultMaxMarks: 10 },
-  { id: 'presentation2', name: 'Presentation 2', shortName: 'Pres 2', term: 'final', defaultMaxMarks: 10 },
-  { id: 'class_performance2', name: 'Class Performance 2', shortName: 'Class Perf 2', term: 'final', defaultMaxMarks: 10 },
-  { id: 'final_exam', name: 'Final Exam', shortName: 'Final Exam', term: 'final', defaultMaxMarks: 40 },
-];
+export type { CourseAssessmentItem };
+export { getStudentAssessmentMark, COURSE_TERM_ASSESSMENTS };
 
 export const TeacherStudentDetailView: React.FC<TeacherStudentDetailViewProps> = ({
   student,
@@ -98,6 +60,8 @@ export const TeacherStudentDetailView: React.FC<TeacherStudentDetailViewProps> =
   teacherDeptCode,
   classDates,
   maxMarksMap,
+  activeAssessmentIds = ['ct1'],
+  onToggleAssessmentActive,
   onUpdateAttendance,
   onUpdateBatchAttendance,
   onUpdateAssessmentMarks,
@@ -165,25 +129,27 @@ export const TeacherStudentDetailView: React.FC<TeacherStudentDetailViewProps> =
     let finalMax = 0;
 
     const midItems = COURSE_TERM_ASSESSMENTS.filter(a => a.term === 'mid').map(asg => {
+      const isActive = activeAssessmentIds.includes(asg.id);
       const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
-      midMax += max;
+      if (isActive) midMax += max;
       const rawMark = getStudentAssessmentMark(student.assignmentMarks, asg.id);
       const isGraded = typeof rawMark === 'number';
       const mark = isGraded ? rawMark : 0;
-      if (isGraded) midObtained += mark;
+      if (isActive && isGraded) midObtained += mark;
       const pct = max > 0 ? Math.round((mark / max) * 100) : 0;
-      return { ...asg, maxMarks: max, obtained: rawMark, isGraded, pct };
+      return { ...asg, maxMarks: max, obtained: rawMark, isGraded, pct, isActive };
     });
 
     const finalItems = COURSE_TERM_ASSESSMENTS.filter(a => a.term === 'final').map(asg => {
+      const isActive = activeAssessmentIds.includes(asg.id);
       const max = maxMarksMap[asg.id] ?? asg.defaultMaxMarks;
-      finalMax += max;
+      if (isActive) finalMax += max;
       const rawMark = getStudentAssessmentMark(student.assignmentMarks, asg.id);
       const isGraded = typeof rawMark === 'number';
       const mark = isGraded ? rawMark : 0;
-      if (isGraded) finalObtained += mark;
+      if (isActive && isGraded) finalObtained += mark;
       const pct = max > 0 ? Math.round((mark / max) * 100) : 0;
-      return { ...asg, maxMarks: max, obtained: rawMark, isGraded, pct };
+      return { ...asg, maxMarks: max, obtained: rawMark, isGraded, pct, isActive };
     });
 
     const midPct = midMax > 0 ? Math.round((midObtained / midMax) * 100) : 0;
@@ -199,7 +165,7 @@ export const TeacherStudentDetailView: React.FC<TeacherStudentDetailViewProps> =
       finalStats: { obtained: finalObtained, max: finalMax, pct: finalPct },
       totalStats: { obtained: totalObtained, max: totalMax, pct: totalPct },
     };
-  }, [student.assignmentMarks, maxMarksMap]);
+  }, [student.assignmentMarks, maxMarksMap, activeAssessmentIds]);
 
   // Displayed assessments based on selectedTerm ('mid' | 'final')
   const displayedAssessments = useMemo(() => {
@@ -635,22 +601,42 @@ export const TeacherStudentDetailView: React.FC<TeacherStudentDetailViewProps> =
                     className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-colors space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-900">
-                        {asg.name}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          {asg.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onToggleAssessmentActive?.(asg.id)}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-all ${
+                            asg.isActive
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-slate-200 text-slate-600 border border-slate-300'
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${asg.isActive ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                          <span>{asg.isActive ? 'Active' : 'Off'}</span>
+                        </button>
+                      </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <input
                           type="number"
                           min={0}
                           max={asg.maxMarks}
+                          disabled={!asg.isActive}
                           value={markValue}
-                          placeholder="—"
+                          placeholder={asg.isActive ? "—" : "Off"}
                           onChange={e => {
+                            if (!asg.isActive) return;
                             const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
                             onUpdateAssessmentMarks(asg.id, isNaN(val) ? 0 : val, asg.maxMarks);
                           }}
-                          className="w-14 text-center font-mono font-bold text-xs bg-white border border-slate-300 rounded px-1.5 py-0.5 text-slate-900 focus:outline-none focus:border-[#990000]"
+                          className={`w-14 text-center font-mono font-bold text-xs rounded px-1.5 py-0.5 ${
+                            asg.isActive
+                              ? 'bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#990000]'
+                              : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                          }`}
                         />
                         <span className="font-mono text-xs text-slate-400">
                           / {asg.maxMarks}

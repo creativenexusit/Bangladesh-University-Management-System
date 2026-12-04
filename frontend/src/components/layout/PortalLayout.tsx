@@ -8,7 +8,13 @@ import {
   LogOut,
   Globe,
   LogIn,
+  Home,
+  CalendarClock,
+  BookOpen,
+  Bell,
+  User as UserIcon,
 } from 'lucide-react';
+import { getStudentRoutineUrl } from '../campus/CampusTypes';
 
 export interface NavItem {
   id: string;
@@ -62,6 +68,35 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   useEffect(() => {
     setIsMobileDrawerOpen(false);
   }, [location.pathname]);
+
+  const getActiveBottomTab = (): 'home' | 'routine' | 'course' | 'notice' | 'profile' => {
+    const p = location.pathname;
+    if (p.includes('/profile')) return 'profile';
+    if (p.includes('/course')) return 'course';
+    if (p.includes('/routine')) return 'routine';
+    if (p.includes('/notice')) return 'notice';
+    return 'profile';
+  };
+  const activeBottomTab = getActiveBottomTab();
+
+  const handleBottomTabChange = (tab: 'home' | 'routine' | 'course' | 'notice' | 'profile') => {
+    if (tab === 'home') navigate('/');
+    else if (tab === 'routine') {
+      if (user?.role === 'TEACHER') navigate('/teacher/routine');
+      else navigate(getStudentRoutineUrl());
+    } else if (tab === 'course') {
+      if (user?.role === 'TEACHER') navigate('/teacher/courses');
+      else {
+        const isPhone = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+        navigate(isPhone ? '/courses' : '/student/courses');
+      }
+    } else if (tab === 'notice') {
+      navigate('/notices');
+    } else if (tab === 'profile') {
+      if (user?.role === 'TEACHER') navigate('/teacher/profile');
+      else navigate('/student/profile');
+    }
+  };
 
   const isCurrentPath = (itemPath: string) => {
     if (itemPath === location.pathname) return true;
@@ -178,7 +213,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
         </aside>
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-8">
+        <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
           <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
             {children || <Outlet />}
           </main>
@@ -188,6 +223,80 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
       {/* ========================================================= */}
       {/* 3. MOBILE SLIDE-OVER DRAWER                                */}
       {/* ========================================================= */}
+      {/* ========================================================= */}
+      {/* 4. MOBILE BOTTOM BAR (Visible on phone screens: < sm)     */}
+      {/* ========================================================= */}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40">
+        <div
+          className={`relative ${isGreen ? 'bg-[#005a36]' : 'bg-[#990000]'} border-t border-red-900/40 px-1.5 h-14 sm:h-15 flex items-center justify-around text-white`}
+        >
+          {/* Tab 1: Home */}
+          <button
+            onClick={() => handleBottomTabChange('home')}
+            className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
+              activeBottomTab === 'home'
+                ? 'text-white font-bold scale-105'
+                : 'text-white/70 hover:text-white font-normal'
+            }`}
+          >
+            <Home className="w-5 h-5 stroke-[1.8]" />
+            <span className="text-[10px] mt-0.5 tracking-tight">Home</span>
+          </button>
+
+          {/* Tab 2: Routine */}
+          <button
+            onClick={() => handleBottomTabChange('routine')}
+            className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
+              activeBottomTab === 'routine'
+                ? 'text-white font-bold scale-105'
+                : 'text-white/70 hover:text-white font-normal'
+            }`}
+          >
+            <CalendarClock className={`w-5 h-5 ${activeBottomTab === 'routine' ? 'stroke-[2.6]' : 'stroke-[1.8]'}`} />
+            <span className={`text-[10px] mt-0.5 tracking-tight ${activeBottomTab === 'routine' ? 'font-bold' : 'font-normal'}`}>MyRoutine</span>
+          </button>
+
+          {/* Tab 3: Courses */}
+          <button
+            onClick={() => handleBottomTabChange('course')}
+            className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
+              activeBottomTab === 'course'
+                ? 'text-white font-bold scale-105'
+                : 'text-white/70 hover:text-white font-normal'
+            }`}
+          >
+            <BookOpen className={`w-5 h-5 ${activeBottomTab === 'course' ? 'stroke-[2.6]' : 'stroke-[1.8]'}`} />
+            <span className={`text-[10px] mt-0.5 tracking-tight ${activeBottomTab === 'course' ? 'font-bold' : 'font-normal'}`}>Courses</span>
+          </button>
+
+          {/* Tab 4: Notice */}
+          <button
+            onClick={() => handleBottomTabChange('notice')}
+            className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
+              activeBottomTab === 'notice'
+                ? 'text-white font-bold scale-105'
+                : 'text-white/70 hover:text-white font-normal'
+            }`}
+          >
+            <Bell className={`w-5 h-5 ${activeBottomTab === 'notice' ? 'stroke-[2.6]' : 'stroke-[1.8]'}`} />
+            <span className={`text-[10px] mt-0.5 tracking-tight ${activeBottomTab === 'notice' ? 'font-bold' : 'font-normal'}`}>Notice</span>
+          </button>
+
+          {/* Tab 5: Profile */}
+          <button
+            onClick={() => handleBottomTabChange('profile')}
+            className={`flex-1 flex flex-col items-center justify-center py-1 transition-all duration-150 cursor-pointer ${
+              activeBottomTab === 'profile'
+                ? 'text-white font-bold scale-105'
+                : 'text-white/70 hover:text-white font-normal'
+            }`}
+          >
+            <UserIcon className={`w-5 h-5 ${activeBottomTab === 'profile' ? 'stroke-[2.6]' : 'stroke-[1.8]'}`} />
+            <span className={`text-[10px] mt-0.5 tracking-tight ${activeBottomTab === 'profile' ? 'font-bold' : 'font-normal'}`}>Profile</span>
+          </button>
+        </div>
+      </div>
+
       {isMobileDrawerOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div

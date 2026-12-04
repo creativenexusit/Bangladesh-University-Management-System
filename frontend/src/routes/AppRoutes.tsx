@@ -57,8 +57,8 @@ export const AppRoutes: React.FC = () => {
               const dept = (auth.user?.departmentCode || 'cse').toLowerCase();
               if (role === 'CENTRAL_ADMIN') return <Navigate to="/admin" replace />;
               if (role === 'DEPT_ADMIN') return <Navigate to={`/deptment/${dept}`} replace />;
-              if (role === 'TEACHER') return <Navigate to="/teacher/dashboard" replace />;
-              if (role === 'STUDENT') return <Navigate to="/student/portal" replace />;
+              if (role === 'TEACHER') return <Navigate to="/teacher/profile" replace />;
+              if (role === 'STUDENT') return <Navigate to="/student/profile" replace />;
               return <Navigate to="/" replace />;
             })()
           ) : (

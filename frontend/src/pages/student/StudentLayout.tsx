@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate, useLocation } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../app/hooks';
 import { logout } from '../../features/identity/authSlice';
 import { PortalLayout, NavItem } from '../../components/layout/PortalLayout';
@@ -12,8 +12,13 @@ interface StudentLayoutProps {
 
 export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
-  const { user, profile } = useAppSelector((state) => state.auth);
+  const { user, profile, isAuthenticated } = useAppSelector((state) => state.auth);
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
 
   const handleLogout = () => {
     dispatch(logout());

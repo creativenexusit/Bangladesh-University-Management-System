@@ -10,10 +10,15 @@ import { CentralAdminStudentsPage } from '../pages/central-admin/CentralAdminStu
 import { CentralAdminCoursesPage } from '../pages/central-admin/CentralAdminCoursesPage';
 import { CentralAdminClassRoutinePage } from '../pages/central-admin/CentralAdminClassRoutinePage';
 import { CentralAdminExamRoutinePage } from '../pages/central-admin/CentralAdminExamRoutinePage';
+import { ExamRoutineAdminPage } from '../pages/examination/admin/ExamRoutineAdminPage';
 import { CentralAdminBusSchedulePage } from '../pages/central-admin/CentralAdminBusSchedulePage';
+import { CentralAdminBusScheduleFormPage } from '../pages/central-admin/CentralAdminBusScheduleFormPage';
 import { CentralAdminBatchesPage } from '../pages/central-admin/CentralAdminBatchesPage';
 import { DepartmentCurriculumPage } from '../pages/department/DepartmentCurriculumPage';
 import { DepartmentRegistrationPage } from '../pages/department/DepartmentRegistrationPage';
+import { CentralAdminAdministrationPage } from '../pages/central-admin/CentralAdminAdministrationPage';
+import { CentralAdminOfficeFormPage } from '../pages/central-admin/CentralAdminOfficeFormPage';
+import { CentralAdminDocFormPage } from '../pages/central-admin/CentralAdminDocFormPage';
 
 export const AdminRoutes = (
   <React.Fragment key="admin-routes">
@@ -31,6 +36,46 @@ export const AdminRoutes = (
       element={
         <CentralAdminLayout>
           <CentralAdminDashboardPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/administration"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminAdministrationPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/administration/offices/new"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminOfficeFormPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/administration/offices/:id/edit"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminOfficeFormPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/administration/documents/new"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminDocFormPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/administration/documents/:id/edit"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminDocFormPage />
         </CentralAdminLayout>
       }
     />
@@ -78,7 +123,7 @@ export const AdminRoutes = (
       path="/admin/exam-routines"
       element={
         <CentralAdminLayout>
-          <CentralAdminExamRoutinePage />
+          <ExamRoutineAdminPage />
         </CentralAdminLayout>
       }
     />
@@ -87,6 +132,30 @@ export const AdminRoutes = (
       element={
         <CentralAdminLayout>
           <CentralAdminBusSchedulePage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/bus-schedules/create"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminBusScheduleFormPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/bus-schedules/:id/edit"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminBusScheduleFormPage />
+        </CentralAdminLayout>
+      }
+    />
+    <Route
+      path="/admin/bus-schedules/edit/:id"
+      element={
+        <CentralAdminLayout>
+          <CentralAdminBusScheduleFormPage />
         </CentralAdminLayout>
       }
     />
@@ -170,7 +239,7 @@ export const AdminRoutes = (
       <Route path="batches" element={<CentralAdminBatchesPage />} />
       <Route path="rooms" element={<CentralAdminRoomsPage />} />
       <Route path="class-routines" element={<CentralAdminClassRoutinePage />} />
-      <Route path="exam-routines" element={<CentralAdminExamRoutinePage />} />
+      <Route path="exam-routines" element={<ExamRoutineAdminPage />} />
       <Route path="bus-schedules" element={<CentralAdminBusSchedulePage />} />
       <Route path="faculty" element={<CentralAdminUsersPage />} />
       <Route path="teachers" element={<CentralAdminUsersPage />} />

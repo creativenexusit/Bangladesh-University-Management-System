@@ -46,7 +46,7 @@ export const WebFooter: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button onClick={() => navigate('/teacher')} className="hover:text-red-700 transition-colors">
+                <button onClick={() => navigate('/faculty')} className="hover:text-red-700 transition-colors">
                   Teacher / Faculty Portal
                 </button>
               </li>

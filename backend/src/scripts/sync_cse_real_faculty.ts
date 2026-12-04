@@ -524,7 +524,7 @@ export async function syncCseRealFacultyToDatabase() {
     insertedCount++;
   }
 
-  console.log(`✅ Successfully seeded ${insertedCount} real CSE faculty members into live database.`);
+  console.log(`✅ Successfully seeded ${insertedCount} real CSE faculty members into live.`);
 
   await mongoose.disconnect();
   console.log('🎉 Live MongoDB Atlas database updated with official CSE faculty!');

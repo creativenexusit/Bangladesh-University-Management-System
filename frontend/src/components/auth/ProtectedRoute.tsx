@@ -53,9 +53,9 @@ export function getRoleDashboard(role: Role, deptCode: string = 'cse'): string {
     case 'DEPT_ADMIN':
       return `/deptment/${(deptCode || 'cse').toLowerCase()}`;
     case 'TEACHER':
-      return '/teacher/dashboard';
+      return '/teacher/profile';
     case 'STUDENT':
-      return '/student/portal';
+      return '/student/profile';
     default:
       return '/';
   }

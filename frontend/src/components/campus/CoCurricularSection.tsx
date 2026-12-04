@@ -1,14 +1,14 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BookOpen,
-  ShieldCheck,
-  Utensils,
   HeartPulse,
-  Trophy,
-  MessageSquareQuote,
+  Users,
+  Briefcase,
+  Home,
+  GraduationCap,
+  UserCheck,
 } from 'lucide-react';
-import { CampusRole, ROLE_THEMES } from './CampusTypes';
+import { CampusRole } from './CampusTypes';
 
 interface CoCurricularSectionProps {
   role: CampusRole;
@@ -18,58 +18,50 @@ interface CoCurricularSectionProps {
 interface FacilityCardItem {
   id: string;
   title: string;
-  category: string;
   icon: React.ComponentType<{ className?: string }>;
   route: string;
 }
 
-export const CoCurricularSection: React.FC<CoCurricularSectionProps> = ({ role, onSelectActivity }) => {
+export const CoCurricularSection: React.FC<CoCurricularSectionProps> = ({ onSelectActivity }) => {
   const navigate = useNavigate();
-  const theme = ROLE_THEMES[role];
 
-  // 6 Essential Campus Facilities (Common for everyone: Library, Security, Canteen, Blood, Sports, Debate)
+  // 6 Essential Campus Facilities (3 per row on both mobile & desktop)
   const facilities: FacilityCardItem[] = [
     {
-      id: 'library',
-      title: 'Library',
-      category: 'Central Hub',
-      icon: BookOpen,
-      route: '/library',
-    },
-    {
-      id: 'security',
-      title: 'Security',
-      category: 'Campus Safety',
-      icon: ShieldCheck,
-      route: '/security',
-    },
-    {
-      id: 'canteen',
-      title: 'Canteen',
-      category: 'Cafeteria',
-      icon: Utensils,
-      route: '/canteen',
-    },
-    {
       id: 'blood',
-      title: 'Blood Club',
-      category: 'Emergency',
+      title: 'Blood',
       icon: HeartPulse,
       route: '/blood',
     },
     {
-      id: 'sports',
-      title: 'Sports Club',
-      category: 'Athletics',
-      icon: Trophy,
-      route: '/sports',
+      id: 'clubs',
+      title: 'Club',
+      icon: Users,
+      route: '/clubs',
     },
     {
-      id: 'debate',
-      title: 'Debate Club',
-      category: 'Public Speaking',
-      icon: MessageSquareQuote,
-      route: '/debate',
+      id: 'jobs',
+      title: 'Jobs',
+      icon: Briefcase,
+      route: '/jobs',
+    },
+    {
+      id: 'hostel',
+      title: 'Hostel',
+      icon: Home,
+      route: '/hostel',
+    },
+    {
+      id: 'alumni',
+      title: 'Alumni',
+      icon: GraduationCap,
+      route: '/alumni',
+    },
+    {
+      id: 'faculty',
+      title: 'Faculty',
+      icon: UserCheck,
+      route: '/faculty',
     },
   ];
 
@@ -86,28 +78,25 @@ export const CoCurricularSection: React.FC<CoCurricularSectionProps> = ({ role, 
       {/* Section Header */}
       <div className="flex items-center justify-between px-1">
         <h2 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
-          Campus Facilities & Clubs
+          Campus Facilities
         </h2>
         <span className="text-[11px] font-medium text-slate-500">University Resources</span>
       </div>
 
-      {/* Grid of 6 Cards (2 Rows of 3) with clean border and #990000 accents */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        {facilities.map(item => {
+      {/* Grid of 6 Cards (2 Rows of 3) */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+        {facilities.map((item) => {
           const Icon = item.icon;
           return (
             <button
               key={item.id}
               onClick={() => handleCardClick(item)}
-              className="group flex flex-col items-center justify-center p-3 sm:p-4 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#990000] hover:shadow-sm transition-all duration-200 text-center aspect-[1/1] cursor-pointer"
+              className="group flex flex-col items-center justify-center p-3.5 sm:p-5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#990000] hover:shadow-sm transition-all duration-200 text-center aspect-[1/1] cursor-pointer"
             >
               <div className="flex flex-col items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-[#990000] stroke-[1.35] mb-1.5" />
+                <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-[#990000] stroke-[1.35] mb-1.5" />
                 <span className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-[#990000] transition-colors leading-tight line-clamp-1">
                   {item.title}
-                </span>
-                <span className="text-[10px] sm:text-xs font-semibold text-slate-500 mt-0.5 line-clamp-1">
-                  {item.category}
                 </span>
               </div>
             </button>

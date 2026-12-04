@@ -34,7 +34,9 @@ import {
   GraduationCap,
   Calendar,
   Info,
+  Briefcase,
 } from 'lucide-react';
+import { ProfileJobsHostelManager } from '../../components/campus/ProfileJobsHostelManager';
 
 export const StudentProfilePage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -43,7 +45,7 @@ export const StudentProfilePage: React.FC = () => {
 
   const [changePasswordApi, { isLoading: isUpdatingPassword }] = useChangePasswordMutation();
 
-  const [activeTab, setActiveTab] = useState<'personal' | 'security'>('personal');
+  const [activeTab, setActiveTab] = useState<'personal' | 'security' | 'posts'>('personal');
 
   // Password State (Only field student can change)
   const [newPassword, setNewPassword] = useState('');
@@ -551,6 +553,8 @@ export const StudentProfilePage: React.FC = () => {
             </form>
           </div>
         )}
+
+        {activeTab === 'posts' && <ProfileJobsHostelManager />}
       </>
     );
   };
@@ -619,6 +623,18 @@ export const StudentProfilePage: React.FC = () => {
                 }`}
               >
                 Security & Password
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('posts')}
+                className={`flex-1 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  activeTab === 'posts'
+                    ? 'bg-white text-[#990000] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Jobs & Hostel</span>
               </button>
             </div>
 
@@ -689,6 +705,17 @@ export const StudentProfilePage: React.FC = () => {
             }`}
           >
             Security
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('posts')}
+            className={`flex-1 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+              activeTab === 'posts'
+                ? 'bg-white text-[#990000] shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Jobs & Hostel
           </button>
         </div>
 
