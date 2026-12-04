@@ -1,122 +1,151 @@
-# Product Requirements Document (PRD)
+# DailyCampus — Master Product Requirements Document (PRD) & Scratch-Build Prompt
 
-**Project Name:** DailyCampus  
-**Document Version:** 2.0.0 (Production-Ready Architecture)  
-**Target Platform:** MERN Stack (MongoDB, Express.js, React + Vite, Node.js) with Offline-First PWA (IndexedDB / Dexie.js)  
-**Status:** Approved for Implementation  
-**Author:** DailyCampus Core Architecture Team  
-
----
-
-## ১. ভূমিকা ও কার্যনির্বাহী সারসংক্ষেপ (Executive Summary & Vision)
-
-### ১.১ প্রজেক্ট পরিচিতি (Product Vision)
-**DailyCampus** হলো একটি আধুনিক, স্বয়ংসম্পূর্ণ, ক্লাউড-অপ্টিমাইজড এবং অফলাইন-ফার্স্ট বিশ্ববিদ্যালয় ও ক্যাম্পাস ম্যানেজমেন্ট ওয়েব অ্যাপ্লিকেশন। এর মূল লক্ষ্য অ্যাকাডেমিক কার্যক্রমকে ডিজিটাল, স্বয়ংক্রিয় এবং ক্লাসরুম নেটওয়ার্ক ড্রপের প্রভাবমুক্ত রাখা। 
-
-### ১.২ মূল সমস্যা ও আর্কিটেকচারাল সমাধান (Problem Statement & Enhanced Solutions)
-1. **ক্লাসরুমে ইন্টারনেট ড্রপ ও কনফ্লিক্ট-ফ্রি অফলাইন সিঙ্ক:**
-   - **সমাধান:** **Offline-First (IndexedDB / Dexie.js) + Idempotency Engine**। প্রতিটি অফলাইন অ্যাকশনে `offlineSyncId (UUID)` এবং `clientTimestamp` থাকবে। নেটওয়ার্ক ফিরে এলে স্বয়ংক্রিয় সিঙ্ক হবে। কোনো ত্রুটি হলে ডাটা ড্রপ হবে না; **Sync Failure Queue**-তে থাকবে এবং শিক্ষককে রিয়েলটাইম `⚠️ 1 item failed to sync. Click to retry` অ্যালার্ট দেওয়া হবে।
-2. **ডাটাবেজ ফ্রি টিয়ার (MongoDB Free Tier 512 MB) ও সেমিস্টার ভিত্তিক ডাটা লাইফসাইকেল:**
-   - **সমাধান:** **Active Semester Live Engine + Absent-Only Compression**। সিস্টেমে ৪ বছরের পূর্ণাঙ্গ ডাটা লাইভ লোড রাখা হবে না। কো-অর্ডিনেটর ডিপার্টমেন্ট অনুযায়ী সেমিস্টার কাঠামো ফিক্সড করবেন (Bi-semester: ২ সেমিস্টার/বছর অথবা Tri-semester: ৩ সেমিস্টার/বছর)। শুধুমাত্র **বর্তমান চলমান সেমিস্টারের** দৈনিক হাজিরা লাইভ থাকবে। হাজিরার ক্ষেত্রে শত শত ছাত্রের উপস্থিতির বদলে শুধুমাত্র **অনুপস্থিত স্টুডেন্টদের আইডি (`absentStudentIds`)** সংরক্ষিত হবে (যা ডাটাবেজ সাইজ ৯০% কমিয়ে দেয়)। সেমিস্টার শেষে বিগত সেমিস্টারের ডাটা সামারাইজড ও আর্কাইভ হয়ে যাবে।
-3. **রুটিন তৈরি ও এক্সেল হ্যান্ডলিং:**
-   - **সমাধান:** **In-App Interactive Spreadsheet Planner + Strict Excel Validator**। রুটিন বানাতে বারবার এক্সেল আপলোড করতে হবে না; অ্যাপের ভেতরেই একটি ওপেন স্প্রেডশিট গ্রিডে সরাসরি ক্লিক করে রুটিন প্ল্যান ও এডিট করা যাবে। আর যদি বাহিরের এক্সেল ফাইল আপলোড করা হয়, তবে সিস্টেম সেল ও হেডারের সঠিক ফরম্যাট ও নাম পুঙ্খানুপুঙ্খ যাচাই (Strict Cell/Format Match) করেই কেবল গ্রহণ করবে।
-4. **তাৎক্ষণিক ক্লাস ও শিক্ষক বদলি অ্যালার্ট:**
-   - **সমাধান:** **Targeted Batch Web Push Notifications**। কোনো ক্লাসে প্রক্সি শিক্ষক বসলে বা রুম পরিবর্তন হলে শুধুমাত্র সংশ্লিষ্ট ব্যাচ ও সেকশনের শিক্ষার্থীদের ডিভাইসে তাৎক্ষণিক পুশ নোটিফিকেশন যাবে।
-5. **পরীক্ষার প্রবেশপত্র ও প্রিন্ট রিপোর্ট:**
-   - **সমাধান:** **One-Click Admit Card Generator & Final Attendance Sheet**। ৮০% এর কম উপস্থিতি থাকলে স্বয়ংক্রিয়ভাবে অ্যাডমিট কার্ড ব্লক হয়ে যাবে (কো-অর্ডিনেটরের স্পেশাল অ্যাপ্রুভাল ওভাররাইড অপশনসহ)।
+**Project Name:** DailyCampus (Bangladesh University Academic OS)  
+**Document Version:** 3.0.0 (Complete Production Specification)  
+**Tech Stack:** TypeScript MERN Stack (MongoDB + Mongoose, Express.js, React + Vite, Node.js) + Redux Toolkit / RTK Query + Tailwind CSS + Offline-First PWA (Dexie.js IndexedDB + Service Worker + Web Push)  
+**Target Institution:** Bangladesh University (`https://bu.edu.bd/`)  
+**Engineering Partner:** Creative Nexus IT (`https://creativenexusit.com/`) — Nazmul Hasan  
 
 ---
 
-## ২. ব্যবহারকারী ও রোলের সংজ্ঞা (User Personas & RBAC)
+## 1. Executive Summary & Vision
 
-| রোল (Role) | ভূমিকা ও এক্সেস পরিধি |
-| :--- | :--- |
-| **১. Central Controller (Super Admin)** | বিশ্ববিদ্যালয়ব্যাপী অবকাঠামো (ডিপার্টমেন্ট, ক্লাসরুম, বাস রুট, সেন্ট্রাল নোটিস) নিয়ন্ত্রণ। |
-| **২. Department Head & Co-ordinator** | সেমিস্টার মোড নির্ধারণ (Bi-semester / Tri-semester), ইন-অ্যাপ স্প্রেডশিট রুটিন প্ল্যানার, শিক্ষক/স্টুডেন্ট কোর্স অ্যাসাইনমেন্ট, প্রক্সি শিক্ষক অ্যাসাইন, অ্যাডমিট কার্ড জেনারেশন ও আর্কাইভ ম্যানেজমেন্ট। |
-| **৩. Teacher** | দৈনিক রুটিন দেখা, অফলাইন/অনলাইনে ১-ক্লিক হাজিরা ও কন্টিনিউয়াস অ্যাসেসমেন্ট নম্বর এন্ট্রি, প্রক্সি ক্লাসের দায়িত্ব গ্রহণ। |
-| **৪. Student** | ব্যক্তিগত আজকের রুটিন, রিয়েলটাইম উপস্থিতি %, গ্রেডশিট, পুশ নোটিফিকেশন ও ডিজিটাল অ্যাডমিট কার্ড প্রদর্শন। |
+**DailyCampus** is an offline-first, role-based university operations and campus life platform built for students, teachers, department heads/coordinators, and central administrators. It unifies academic workflows (class routines, exam routines, attendance, assessments, admit cards, curriculum, bus tracking, notices) with campus community utilities (blood donors, unified cross-department clubs, 7-day auto-expiring jobs & hostel boards, alumni network, campus life gallery & map).
 
----
-
-## ৩. কোর ফাংশনাল স্পেসিফিকেশন (Core Functional Specifications)
-
-### FR-1: স্মার্ট অথেন্টিকেশন ও নিরাপদ অনবোর্ডিং
-* **FR-1.1:** সেন্ট্রাল কন্ট্রোলার, কো-অর্ডিনেটর ও শিক্ষক: অফিসিয়াল ইমেইল ও পাসওয়ার্ড।
-* **FR-1.2 (Safe Student 1st Login):** অন্যের আইডি দিয়ে একাউন্ট হাইজ্যাকিং রোধ করতে শিক্ষার্থীকে ১ম বার লগইন করার সময় `Student ID` এর সাথে তার নিবন্ধিত `Phone Number-এর শেষ ৪ ডিজিট` বা `DOB` প্রদান করে ভেরিফাই করতে হবে। ভেরিফাইড হলে বাধ্যতামূলক পাসওয়ার্ড সেট ও মোবাইল নম্বর আপডেট মোডাল আসবে।
-* **FR-1.3 (Secure Persistent Session):** ১০ বছরের অনিরাপদ JWT-র পরিবর্তে **Refresh Token Rotation (HttpOnly Cookie) + Short-lived Access Token** এবং `tokenVersion` ভিত্তিক গ্লোবাল লগআউট সুরক্ষা।
-* **FR-1.4 (Coordinator Password Reset):** শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে কো-অর্ডিনেটর ১-ক্লিকে পাসওয়ার্ড রিসেট বা First Login রি-ট্রিগার করতে পারবেন।
-
-### FR-2: সেমিস্টার লাইফসাইকেল ও ডাটাবেজ অপ্টিমাইজেশন
-* **FR-2.1 (Semester Type Configuration):** কো-অর্ডিনেটর ডিপার্টমেন্টের জন্য সেমিস্টার টাইপ ফিক্স করবেন:
-  - **Bi-Semester System:** বছরে ২টি সেমিস্টার (Spring, Fall) - মোট ৮টি সেমিস্টার।
-  - **Tri-Semester System:** বছরে ৩টি সেমিস্টার (Spring, Summer, Fall) - মোট ১২টি সেমিস্টার।
-* **FR-2.2 (Active Semester Scope):** ডাটাবেজের অ্যাক্টিভ মেমোরিতে কেবল বর্তমান সেমিস্টারের কোর্স, ক্লাস ও দৈনিক হাজিরা থাকবে।
-* **FR-2.3 (Absent-Only Compression):** প্রতিদিনের হাজিরায় উপস্থিত ছাত্র সেভ না করে শুধু অনুপস্থিতদের রোল/আইডি অ্যারে হিসেবে `absentStudentIds` এ রাখা হবে।
-* **FR-2.4 (End-of-Semester Archival):** সেমিস্টার শেষ হলে ১-ক্লিকে দৈনিক হাজিরা সামারাইজ হয়ে স্টুডেন্টের স্থায়ী প্রোফাইল রেজাল্ট রেকর্ডে (`totalHeld: 32, attended: 29, percentage: 90.6%`) জমা হবে এবং ডিটেইল ক্লাসের রেকর্ড কোল্ড স্টোরেজ / এক্সেল এক্সপোর্টে চলে যাবে।
-
-### FR-3: ইন-অ্যাপ স্প্রেডশিট রুটিন প্ল্যানার ও স্ট্রিক্ট এক্সেল ভ্যালিডেটর
-* **FR-3.1 (Interactive Web Spreadsheet Page):** কো-অর্ডিনেটর সরাসরি ড্যাশবোর্ডের "Interactive Routine Planner" পেজ ওপেন করবেন। এখানে এক্সেল-এর মতো গ্রিড ইন্টারফেসে সরাসরি সেল এডিট, ড্র্যাগ, কপি ও স্লট বরাদ্দ করা যাবে। "Save / Update Routine" বাটনে চাপ দিলেই সম্পূর্ণ ডিপার্টমেন্টের রুটিন রিয়েলটাইম আপডেট হয়ে যাবে।
-* **FR-3.2 (Strict External Excel Import):** বাহির থেকে `classRoutine.xlsx` ফাইল আপলোড করা হলে সিস্টেম নিম্নোক্ত বিষয়গুলো স্ট্রিক্টলি ম্যাচ করবে:
-  - কলাম ও সেল হেডারের নাম হুবহু মিলতে হবে (`Day`, `TimeSlot`, `Room`, `CourseCode`, `BatchSection`, `TeacherInitials`)।
-  - কোনো অসংগতি বা মিসিং রুম থাকলে ফাইল সরাসরি রিজেক্ট করবে এবং স্পেসিফিক রো নম্বরসহ ত্রুটি প্রদর্শন করবে।
-* **FR-3.3 (Conflict Prevention Algorithm):** একই সময়ে একই রুম বা একই শিক্ষকের একাধিক ক্লাস হলে লাল বর্ডার দিয়ে সেভ করা ব্লক করবে।
-
-### FR-4: অফলাইন সিঙ্ক ইঞ্জিন ও কনফ্লিক্ট রেজোলিউশন
-* **FR-4.1 (Idempotent Offline Transactions):** প্রতিটি অফলাইন হাজিরা ও মার্কস এন্ট্রিতে `offlineSyncId (UUIDv4)` ও `clientTimestamp` জেনারেট হবে।
-* **FR-4.2 (Two-Tier Sync Queue):**
-  - ব্রাউজার অনলাইন হলে সার্ভিস ওয়ার্কার ও ব্যাকগ্রাউন্ড সিঙ্ক চালু হবে।
-  - যদি সার্ভারে সফলভাবে পুশ হয় ➔ লোকাল `IndexedDB` থেকে সিঙ্কড স্ট্যাটাসে যাবে।
-  - যদি সার্ভার কোনো এরর দেয় ➔ এটি **Sync Failure Queue**-তে জমা থাকবে এবং শিক্ষকের ড্যাশবোর্ডে `⚠️ 1 item failed to sync. Click to retry` ব্যানার থাকবে। শিক্ষক ম্যানুয়ালি ক্লিক করে ডাটা রিভিউ ও রি-সাবমিট করতে পারবেন।
-
-### FR-5: রিয়েলটাইম ব্যাচ-টার্গেটেড পুশ নোটিফিকেশন (Web Push API)
-* **FR-5.1 (Targeted Dispatch):** যখন কোনো ক্লাসের শিক্ষক পরিবর্তন হয়ে প্রক্সি শিক্ষক নিযুক্ত করা হবে অথবা ক্লাসের রুম পরিবর্তন হবে:
-  - সম্পূর্ণ ডিপার্টমেন্টে মেসেজ না পাঠিয়ে **শুধুমাত্র সংশ্লিষ্ট ব্যাচ ও সেকশনের (e.g. CSE Batch 21, Section A)** শিক্ষার্থীদের ডিভাইসে তাৎক্ষণিক পুশ নোটিফিকেশন পাঠানো হবে।
-* **FR-5.2 (PWA Background Notifications):** ছাত্রের ব্রাউজার বা PWA ব্যাকগ্রাউন্ডে থাকলেও নোটিফিকেশন বারে মেসেজ আসবে: *"Class Notice: CSE-2101 room changed to 402 for today."*
-
-### FR-6: প্রিন্ট-ফ্রেন্ডলি এক্সপোর্ট ও অ্যাডমিট কার্ড জেনারেটর
-* **FR-6.1 (1-Click Semester Final Attendance Sheet):** কো-অর্ডিনেটর একটি ক্লিকে পুরো সেমিস্টারের কোর্সভিত্তিক ও ব্যাচভিত্তিক প্রিন্ট-রেডি অফিসিয়াল অ্যাটেনডেন্স শিট (PDF / Excel) ডাউনলোড করতে পারবেন।
-* **FR-6.2 (Auto Admit Card Generator with 80% Rule):**
-  - পরীক্ষার আগে সিস্টেম স্বয়ংক্রিয়ভাবে শিক্ষার্থীদের মোট উপস্থিতি যাচাই করবে।
-  - **উপস্থিতি ≥ ৮০%:** স্টুডেন্ট তার পোর্টালে ডিজিটাল অ্যাডমিট কার্ড দেখতে ও প্রিন্ট করতে পারবে (বারকোড/কিউআর কোড সহ)।
-  - **উপস্থিতি < ৮০%:** কার্ডটি স্বয়ংক্রিয়ভাবে ব্লক (`⚠️ Disqualified due to Short Attendance`) থাকবে।
-  - **কো-অর্ডিনেটর ওভাররাইড:** মানবিক বা মেডিকেল কারণে কো-অর্ডিনেটর বিশেষ অনুমতি (Special Clearance) দিলে তবেই অ্যাডমিট কার্ড আনলক হবে।
+### Core Architectural Pillars
+1. **Offline-First & Auto-Sync**: Class routines, exam routines, curriculum, and attendance queues are cached locally in **IndexedDB (Dexie.js)** and served via a **Network-First Service Worker (`sw.js`)**. Offline teacher attendance submissions queue with `UUIDv4` idempotency and auto-sync when connectivity returns.
+2. **Absent-Only Attendance Compression**: Attendance sessions store only `absentStudentIds[]`, reducing database storage on MongoDB Atlas by ~90%.
+3. **Role-Based Access Control (RBAC)**: Strict JWT + role/department-scoped middleware (`CENTRAL_ADMIN`, `DEPT_ADMIN` [Head/Coordinator], `TEACHER`, `STUDENT`).
+4. **Mobile & Desktop Parity**: Clean, responsive UI with 3-column (`grid-cols-3`) quick grids, sticky search/filter headers, automatic scroll-to-top on route changes, and installable PWA support for Android & iPhone (iOS).
 
 ---
 
-## ৪. সিস্টেম আর্কিটেকচার ও স্কিমা স্পেসিফিকেশন
+## 2. User Roles & Permissions (RBAC)
 
-```mermaid
-erDiagram
-    Department ||--o{ Batch : contains
-    Department ||--o{ Course : offers
-    Department ||--o{ Room : uses
-    
-    CourseAssignment ||--o{ CourseRegistration : enrolls
-    CourseAssignment ||--o{ AttendanceSession : conducts
-    CourseAssignment ||--o{ Assessment : holds
-    CourseAssignment ||--o{ ClassRoutine : schedules
-    
-    AttendanceSession {
-        string sessionUUID PK
-        ObjectId courseAssignmentId
-        date date
-        string slot
-        string[] absentStudentIds "Compact Storage"
-        ObjectId takenByTeacherId
-        string syncStatus
-    }
-    
-    AdmitCard {
-        ObjectId studentId
-        ObjectId courseAssignmentId
-        number attendancePercentage
-        boolean isEligible "True if >= 80%"
-        boolean coordinatorOverride
-        string barcode
-    }
+| Role | Code | Scope & Capabilities |
+| :--- | :--- | :--- |
+| **Central Admin** | `CENTRAL_ADMIN` | Full university control: departments, rooms, faculty, students, bus schedules/drivers, administration, notices, exam routines, jobs/hostel moderation, clubs. |
+| **Dept Head / Coordinator** | `DEPT_ADMIN` (`HEAD` / `COORDINATOR`) | Department-scoped control: batches, curriculum, course assignments, class routine spreadsheet planner, exam routine management, admit card clearance override, department clubs, jobs/hostel moderation. |
+| **Teacher** | `TEACHER` | Personal routine & courses, offline/online attendance & continuous assessment marks, exam invigilation duties, profile editing, posting/deleting own Jobs & Hostel listings. |
+| **Student** | `STUDENT` | First-login phone/DOB verification, class & exam routines, attendance %, digital ID/QR, enrolled courses, posting/deleting own Jobs & Hostel listings. |
+| **Public / Guest** | Unauthenticated | Home portal, public class/exam routines, bus schedules & live map, blood donors, unified clubs, jobs/hostel boards, faculty directory, campus life & map, `/about`, `/alumni`, global search. |
+
+---
+
+## 3. System Architecture (7-Domain Backend)
+
+### 3.1 Backend Folder Structure (`backend/src/`)
+- `config/`: `db.ts` (MongoDB), `jwt.ts`, `webPush.ts` (VAPID)
+- `middlewares/`: `authMiddleware.ts` (`authenticate`), `roleCheck.ts` (`requireRoles`, `requireDepartmentScope`), `errorMiddleware.ts`
+- `models/`, `controllers/`, `services/`, `routes/` organized into **7 Domains**:
+  1. **Identity (`/api/identity`)**: `User`, `StudentProfile`, `TeacherProfile`, login, student first-login verification, refresh token rotation, password change, global logout (`tokenVersion`), student/teacher CRUD.
+  2. **Infrastructure (`/api/infrastructure`)**: `Department`, `Batch`, `Course`, `Curriculum`, `Room`, `SemesterConfig`, `Administration` (offices & documents).
+  3. **Academics (`/api/academics`)**: `CourseAssignment`, `CourseRegistration` (retake/drop/add-by-roll, student enrolled courses).
+  4. **Routine & Transport (`/api/routine`)**: `ClassRoutine` (in-app spreadsheet & strict Excel validator + room conflict detector), `EmptyRoom`, `Notice` (triggers Web Push broadcast), `BusSchedule`, `BusDriver`, `PushSubscription`.
+  5. **Attendance & Assessments (`/api/attendance`)**: `AttendanceSession` (absent-only compression + offline sync ingestion), `CourseAttendanceSheet`, `Assessment`, `AssessmentMark`, UGC grade calculator.
+  6. **Examination (`/api/examination`)**: `ExamRoutine` (RBAC-protected slot upsert/delete/publish/Excel seed; student/teacher/dept queries), `AdmitCard` (80% attendance rule + coordinator override), `SemesterArchive` (end-of-semester purge & transcript rollup).
+  7. **Campus Community (`/api/campus`)**:
+     - `CampusPost` (`JOB` | `HOSTEL`): **7-day MongoDB TTL index** (`expiresAt`), active-only filtering, any authenticated user can create, **only Author, Central Admin, Dept Head, or Coordinator** can delete.
+     - `CampusClub`: Cross-department clubs persisted in MongoDB; managed by Admin / Dept Head / Coordinator; publicly browsable on `/clubs`.
+
+---
+
+## 4. Frontend Functional & UI Specifications (`frontend/src/`)
+
+### 4.1 Home Portal (`/` — Mobile & Desktop Parity)
+1. **Academic Grid (`grid-cols-3` on both mobile & desktop)**:
+   - **Student**: `Routine` (`/routine`), `Exam` (`/exam`), `Bus` (`/bus`), `Portal` (external university portal), `Department` (`/dept`), `Administration` (`/administration`).
+   - **Teacher**: `Routine` (`/teacher/routine`), `Exam` (`/teacher/exam-routine`), `Bus` (`/bus`), `My Course` (`/teacher/courses`), `Department` (`/dept`), `Administration` (`/administration`).
+2. **Campus Facilities Grid (`grid-cols-3` on both mobile & desktop)**:
+   - `Blood` (`/blood`), `Club` (`/clubs`), `Jobs` (`/jobs`), `Hostel` (`/hostel`), `Alumni` (`/alumni`), `Faculty` (`/faculty`).
+3. **Social Media Row (`grid-cols-4` compact boxes in 1 row)**:
+   - `Facebook` (`https://web.facebook.com/BangladeshUniversityBd`), `YouTube` (`https://www.youtube.com/@BangladeshUniversity`), `Website` (`https://bu.edu.bd/`), `LinkedIn` (`https://www.linkedin.com/school/bangladesh-university`).
+4. **App Install Card & Guided Modal (`AppDownloadModal.tsx`)**:
+   - Supports **Android (Chrome)** one-click `beforeinstallprompt` + manual guide, **iPhone/iPad (Safari)** `Share → Add to Home Screen` guide, and a 1-tap **Enable Notice Push Notifications** button.
+   - Companion **Campus Life** card button linking to `/campus-life`.
+5. **Campus Life & Developer Contact Card**:
+   - Clean card-style button to `/campus-life` directly above the Developer Card on both mobile and desktop.
+   - **Developer Contact Card (`DeveloperContactCard.tsx`)**: Displays developer portrait, **Nazmul Hasan**, `Student, Dept. of CSE • BU`, Bengali service CTA, side-by-side `Founder → Creative Nexus IT` & `Co-Founder → BD Educators`, and icon-only links (`Facebook`, `LinkedIn`, `Website`).
+
+### 4.2 Feature Pages & Routes
+- **Profile Jobs & Hostel Tab (`/student/profile`, `/teacher/profile`)**: Allows any logged-in user to publish Job or Hostel listings (7-day auto-expiry countdown) and manage/delete their own active posts.
+- **Jobs (`/jobs`) & Hostel (`/hostel`) Boards**: Live searchable listings with expiry badges and RBAC delete buttons (shown only to Author, Admin, Dept Head, Coordinator).
+- **Unified Clubs Directory (`/clubs`)**: Aggregates clubs from all departments with sticky search & department filter pills.
+- **Sticky Search & Filter Headers**: Implemented across `/clubs`, `/blood`, `/jobs`, `/hostel`, `/faculty`, and `/bus` so search/filter bars remain pinned at the top while content scrolls.
+- **Live Global Search (`/search`)**: Indexes Departments, Faculty, Exam Routines, Jobs, Hostels, Clubs, Notices, and Bus Schedules in real time.
+- **Campus Life (`/campus-life`)**: Bundled offline-ready campus photo gallery (lightbox zoom) + embedded Bangladesh University Permanent Campus Google Map & Directions link.
+- **About Founder (`/about`)**: Biography and portrait of **Quazi Azher Ali** (Founder & First Vice-Chancellor of Bangladesh University), linked from the navbar **About** item and footer.
+- **Alumni (`/alumni`)**: Bengali announcement for upcoming Alumni & Running Student mentorship/network registration.
+- **Global Scroll-to-Top**: `ScrollToTop` inside `BrowserRouter` (`App.tsx`) ensures every route opens at `y = 0`.
+
+### 4.3 Offline-First & Push Notification Flow
+- **Dexie.js (`DailyCampus_OfflineDB` v2)**: Stores `attendanceQueue`, `cachedRoutines`, `cachedExamRoutines`, `cachedAttendance`, and `cachedCurriculum`.
+- **Auto-Sync (`offlineSyncManager.ts`)**: Listens to `window` `online`/`offline` events, syncs pending offline attendance to `/api/attendance/sync-session`, and invalidates RTK Query tags (`Routine`, `Attendance`, `Examination`) to refresh UI state automatically.
+- **Service Worker (`public/sw.js` + `manifest.webmanifest`)**: Network-first caching for `/api/routine/`, `/api/examination/routine/`, `/api/attendance/`, `/api/infrastructure/departments`, navigation routes, and `/assets/*` (including all campus photos), plus `push` and `notificationclick` handlers for campus notice alerts.
+
+---
+
+## 5. Non-Functional & Production Requirements
+1. **Security**: Multi-origin `CLIENT_URL` CORS, security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`), bcrypt password hashing, JWT `tokenVersion` invalidation, and role middleware on all mutating endpoints.
+2. **Environment & Secrets**: Store `MONGO_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `CLIENT_URL` strictly in `.env` (never commit credentials to version control).
+3. **HTTPS**: Required in production for Service Worker registration and Web Push notifications on Android & iOS.
+4. **Recommended Enhancements**: Route-level `React.lazy()` code-splitting for admin/teacher chunks and `express-rate-limit` on `/api/identity/login` and `/api/campus/posts`.
+
+---
+
+## 6. Master AI Build Prompt (Build DailyCampus From Scratch)
+
+Copy and paste the prompt below into any AI coding assistant to build the entire DailyCampus platform from scratch:
+
+```text
+Build "DailyCampus", a production-ready, offline-first University & Campus Operations Web Application (MERN + TypeScript + Vite + Tailwind CSS + Redux Toolkit/RTK Query + Dexie.js IndexedDB + Service Worker PWA + Web Push).
+
+Follow these exact architecture and feature specifications in 9 sequential phases:
+
+TECH STACK:
+- Backend: Node.js, Express, TypeScript, MongoDB/Mongoose, JWT (access + refresh rotation + tokenVersion), bcryptjs, web-push, cors.
+- Frontend: React 18, TypeScript, Vite, Tailwind CSS, Redux Toolkit + RTK Query, React Router v6, Dexie.js, lucide-react, qrcode.react.
+
+PHASE 1 — BACKEND CORE & 7-DOMAIN ARCHITECTURE:
+Create `backend/src/` with 7 domains mounted under `/api`:
+1. `/identity`: User (`CENTRAL_ADMIN`, `DEPT_ADMIN` with `HEAD`/`COORDINATOR` departmentRole, `TEACHER`, `STUDENT`), StudentProfile, TeacherProfile, login, student first-login verification (Student ID + phone last 4 digits or DOB), password change, global logout, and CRUD.
+2. `/infrastructure`: Department, Batch, Course, Curriculum, Room, SemesterConfig (Bi-semester / Tri-semester), Administration (offices & documents).
+3. `/academics`: CourseAssignment, CourseRegistration (add-by-roll, drop/retake, student enrolled courses). Protect all write/delete endpoints with `authenticate` + `requireRoles`.
+4. `/routine`: ClassRoutine (in-app spreadsheet planner, Excel validation, room/teacher conflict detection), EmptyRoom, Notice (broadcast Web Push on creation), BusSchedule, BusDriver, PushSubscription.
+5. `/attendance`: AttendanceSession (absent-only compression storing `absentStudentIds[]` + `uuid` idempotency for offline sync at `POST /sync-session`), CourseAttendanceSheet (protected), Assessment, AssessmentMark, UGC grade calculator.
+6. `/examination`: ExamRoutine (RBAC-protected slot upsert/delete/publish/seed), AdmitCard (auto-block < 80% attendance with coordinator override), SemesterArchive.
+7. `/campus`:
+   - `CampusPost` (`type: 'JOB' | 'HOSTEL'`): MongoDB TTL index on `expiresAt` (auto-deletes after 7 days). Any authenticated user can POST; ONLY the post author, `CENTRAL_ADMIN`, `DEPT_ADMIN`, `HEAD`, or `COORDINATOR` can DELETE.
+   - `CampusClub`: Unified cross-department clubs collection; public GET, Admin/Dept Head/Coordinator upsert & delete.
+
+PHASE 2 — FRONTEND SHELL, NAVIGATION & ROLE-BASED 3-COLUMN HOME GRIDS:
+- Add `<ScrollToTop />` inside `<BrowserRouter>` so every route opens at `window.scrollTo(0, 0)`.
+- Build responsive Home Portal (`/`):
+  - **Academic** (`grid-cols-3` on both mobile & desktop):
+    - Student: `Routine`, `Exam`, `Bus`, `Portal`, `Department`, `Administration`
+    - Teacher: `Routine`, `Exam`, `Bus`, `My Course`, `Department`, `Administration`
+  - **Campus Facilities** (`grid-cols-3` on both mobile & desktop):
+    - `Blood`, `Club`, `Jobs`, `Hostel`, `Alumni`, `Faculty`
+  - **Social Media** (`grid-cols-4` compact 1-row cards on mobile & desktop):
+    - `Facebook`, `YouTube`, `Website`, `LinkedIn`
+  - **App Card & Install Modal**: Guided popup for Android (Chrome `beforeinstallprompt` + manual steps), iPhone/iOS (Safari Share -> Add to Home Screen), and 1-tap Notice Push Notification opt-in.
+  - **Campus Life Card + Developer Contact Card**: Clean card-style button to `/campus-life` directly above a compact Developer Contact Card (portrait, name, department, Founder/Co-Founder links, Bengali CTA, icon-only social links).
+
+PHASE 3 — PROFILE JOBS/HOSTEL, UNIFIED CLUBS & COMMUNITY BOARDS:
+- Add a "Jobs & Hostel" tab to Student & Teacher Profile pages to create listings (with 7-day auto-expiry countdown) and delete own posts.
+- Build `/jobs` and `/hostel` boards with sticky search header and RBAC delete button.
+- Build `/clubs` unified directory showing all departments' clubs together with sticky search and department filter pills.
+- Build `/blood`, `/faculty`, `/bus` with sticky search & filter headers.
+
+PHASE 4 — CAMPUS LIFE GALLERY & MAP, ABOUT FOUNDER, ALUMNI & LIVE SEARCH:
+- `/campus-life`: Bundled offline-ready campus photo gallery with lightbox modal + embedded Google Map & directions link.
+- `/about`: Founder & First Vice-Chancellor biography & portrait, linked from navbar "About" and footer.
+- `/alumni`: Alumni network registration announcement page.
+- `/search`: Live global search indexing Departments, Faculty, Exam Routines, Jobs, Hostels, Clubs, Notices, and Bus Schedules.
+
+PHASE 5 — OFFLINE-FIRST STORAGE, SERVICE WORKER & PRODUCTION HARDENING:
+- Dexie.js (`DailyCampus_OfflineDB`) caching routines, exam routines, attendance, curriculum, and offline attendance queue.
+- Auto-sync manager listening to `online`/`offline` events, flushing pending attendance to `/api/attendance/sync-session`, and invalidating RTK Query tags.
+- `public/manifest.webmanifest` + `public/sw.js` (network-first caching for offline API & asset support + `push` & `notificationclick` handlers).
+- Configure CORS multi-origin support, security headers, and verify zero TypeScript errors (`tsc --noEmit`) and clean production `vite build`.
 ```
-
----
-
-## ৫. বাস্তবায়ন ও সাইন-অফ (Sign-Off)
-এই পরিমার্জিত PRD-টি সিস্টেমের বাস্তবমুখী অফলাইন রেজোলিউশন, মেমোরি লাইফসাইকেল, ইন-অ্যাপ স্প্রেডশিট রুটিন প্ল্যানিং, ব্যাচ-টার্গেটেড নোটিফিকেশন এবং অ্যাডমিট কার্ড পলিসি নিশ্চিত করে।
