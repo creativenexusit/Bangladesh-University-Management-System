@@ -1,112 +1,86 @@
-# DailyCampus — VPS Deployment Guide (Nginx + PM2 + SSL + Domain)
+# DailyCampus — VPS Deployment Guide (`https://bu.creativenexusit.com`)
 
-এই গাইড অনুসরণ করে আপনি যেকোনো Ubuntu/Debian VPS-এ **DailyCampus** (Frontend + Backend API) আপনার নিজস্ব ডোমেইন ও HTTPS (SSL)-সহ প্রোডাকশনে ডিপ্লয় করতে পারবেন।
-
----
-
-## ১. সার্ভার রিকোয়ারমেন্টস ও প্রি-রিকুইজিটস
-- **VPS**: Ubuntu 22.04 / 24.04 LTS (Minimum 1 vCPU, 1–2 GB RAM)
-- **Domain**: আপনার ডোমেইনের DNS-এ `A` রেকর্ড সেট করুন:
-  - `@` (Root domain, যেমন `dailycampus.edu.bd`) → `YOUR_VPS_IP`
-  - `www` → `YOUR_VPS_IP`
-- **Database**: MongoDB Atlas (M0/M2+) অথবা লোকাল MongoDB।
+**VPS IP:** `72.62.240.158`  
+**Target Domain:** `https://bu.creativenexusit.com`  
+**Backend Domain Needed?** **না।** আলাদা কোনো ব্যাকএন্ড ডোমেইন লাগবে না—একই ডোমেইনের `/api/` পাথ Nginx-এর মাধ্যমে ব্যাকএন্ডে প্রক্সি হবে।
 
 ---
 
-## ২. VPS সেটআপ (Node.js, Nginx, PM2, Certbot)
-
-VPS-এ SSH করে লগইন করুন:
-```bash
-ssh root@YOUR_VPS_IP
-```
-
-সিস্টেম আপডেট ও প্রয়োজনীয় প্যাকেজ ইনস্টল করুন:
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y nginx git curl ufw
-```
-
-**Node.js 20 LTS** এবং **PM2** ইনস্টল করুন:
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-sudo npm install -g pm2
-```
-
-ফায়ারওয়াল কনফিগার করুন:
-```bash
-sudo ufw allow OpenSSH
-sudo ufw allow 'Nginx Full'
-sudo ufw enable
-```
+## ১. DNS সেটআপ (Domain Panel / Cloudflare)
+আপনার `creativenexusit.com` ডোমেইনের DNS-এ একটি `A` রেকর্ড যোগ করুন:
+- **Type:** `A`
+- **Name:** `bu`
+- **IPv4 Address:** `72.62.240.158`
+- *(Cloudflare ব্যবহার করলে SSL মোড `Full (strict)` রাখুন অথবা প্রথমে Proxy OFF রেখে Certbot চালান।)*
 
 ---
 
-## ৩. প্রজেক্ট ক্লোন ও বিল্ড (Backend + Frontend)
+## ২. মাল্টি-ডোমেইন VPS-এ প্রজেক্ট সেটআপ
 
+যেহেতু আপনার VPS (`72.62.240.158`)-এ ইতিমধ্যে অনেকগুলো ডোমেইন চলছে, তাই আমরা আলাদা ডিরেক্টরি ও আলাদা Nginx কনফিগ ফাইল ব্যবহার করবো যাতে অন্য কোনো সাইটের ক্ষতি না হয়।
+
+### ২.১ প্রজেক্ট আপলোড / ক্লোন
 ```bash
-sudo mkdir -p /var/www/dailycampus
-sudo chown -R $USER:$USER /var/www/dailycampus
-cd /var/www/dailycampus
+sudo mkdir -p /var/www/bu.creativenexusit.com
+sudo chown -R $USER:$USER /var/www/bu.creativenexusit.com
+cd /var/www/bu.creativenexusit.com
 git clone YOUR_REPOSITORY_URL .
 ```
 
-### ৩.১ Backend সেটআপ ও বিল্ড
+### ২.২ Backend সেটআপ ও PM2 (অন্য অ্যাপের সাথে পোর্ট কনফ্লিক্ট এড়াতে)
+যদি `5000` পোর্টে অন্য প্রজেক্ট না চলে তবে `5000`, আর চললে `5055` ব্যবহার করুন (নিচে `5055` উদাহরণ দেওয়া হলো):
+
 ```bash
-cd /var/www/dailycampus/backend
+cd /var/www/bu.creativenexusit.com/backend
 npm install
+nano .env
 ```
 
-`backend/.env` ফাইল তৈরি করুন:
-```bash
-nano /var/www/dailycampus/backend/.env
-```
-নিচের ভেরিয়েবলগুলো আপনার আসল ভ্যালু দিয়ে সেট করুন:
+`backend/.env` ফাইলে লিখুন:
 ```env
-PORT=5000
+PORT=5055
 NODE_ENV=production
 MONGO_URI=mongodb+srv://USERNAME:PASSWORD@cluster.mongodb.net/dailycampus
 JWT_SECRET=your_super_strong_random_jwt_secret_here
 JWT_REFRESH_SECRET=your_super_strong_refresh_secret_here
-CLIENT_URL=https://yourdomain.com,https://www.yourdomain.com
+CLIENT_URL=https://bu.creativenexusit.com
 VAPID_PUBLIC_KEY=your_web_push_vapid_public_key
 VAPID_PRIVATE_KEY=your_web_push_vapid_private_key
-VAPID_SUBJECT=mailto:admin@yourdomain.com
+VAPID_SUBJECT=mailto:admin@creativenexusit.com
 ```
-*(VAPID key জেনারেট করতে রান করুন: `npx web-push generate-vapid-keys`)*
+*(VAPID key জেনারেট করতে: `npx web-push generate-vapid-keys`)*
 
-Backend টাইপস্ক্রিপ্ট বিল্ড করুন এবং PM2 দিয়ে চালু করুন:
+Backend বিল্ড ও PM2 রান করুন:
 ```bash
 npm run build
-pm2 start dist/server.js --name dailycampus-api
+pm2 start dist/server.js --name bu-dailycampus-api
 pm2 save
-pm2 startup
 ```
 
-### ৩.২ Frontend বিল্ড
+### ২.৩ Frontend বিল্ড
 ```bash
-cd /var/www/dailycampus/frontend
+cd /var/www/bu.creativenexusit.com/frontend
 npm install
 npm run build
 ```
-সফলভাবে বিল্ড হলে `/var/www/dailycampus/frontend/dist` ফোল্ডার তৈরি হবে।
 
 ---
 
-## ৪. Nginx কনফিগারেশন (Frontend Static + Backend Reverse Proxy)
+## ৩. Nginx কনফিগারেশন (অন্য ডোমেইনগুলো অক্ষত রেখে)
 
-নতুন Nginx সাইট কনফিগ তৈরি করুন:
+> **গুরুত্বপূর্ণ:** যেহেতু VPS-এ আরও ডোমেইন আছে, তাই `/etc/nginx/sites-enabled/default` বা অন্য ডোমেইনের ফাইল ডিলিট করবেন না। শুধু নতুন একটি ফাইল তৈরি করুন:
+
 ```bash
-sudo nano /etc/nginx/sites-available/dailycampus
+sudo nano /etc/nginx/sites-available/bu.creativenexusit.com
 ```
 
-নিচের কনফিগারেশনটি পেস্ট করুন (`yourdomain.com` পরিবর্তন করে আপনার ডোমেইন দিন):
+নিচের কনফিগ পেস্ট করুন:
 ```nginx
 server {
     listen 80;
-    server_name yourdomain.com www.yourdomain.com;
+    server_name bu.creativenexusit.com;
 
-    root /var/www/dailycampus/frontend/dist;
+    root /var/www/bu.creativenexusit.com/frontend/dist;
     index index.html;
 
     client_max_body_size 15M;
@@ -115,9 +89,9 @@ server {
     gzip on;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml;
 
-    # Backend API Reverse Proxy
+    # Same-Domain Backend API Reverse Proxy (No separate backend domain needed)
     location /api/ {
-        proxy_pass http://127.0.0.1:5000/api/;
+        proxy_pass http://127.0.0.1:5055/api/;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -128,7 +102,7 @@ server {
         proxy_cache_bypass $http_upgrade;
     }
 
-    # Service Worker & Manifest (No aggressive browser caching)
+    # Service Worker & Manifest (PWA Offline + Push)
     location = /sw.js {
         add_header Cache-Control "no-cache, no-store, must-revalidate";
         try_files $uri =404;
@@ -146,58 +120,39 @@ server {
         try_files $uri =404;
     }
 
-    # React SPA Fallback (All frontend routes)
+    # React SPA Fallback
     location / {
         try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-সাইট এনাবল করুন এবং Nginx রিস্টার্ট করুন:
+সাইটটি এনাবল করে Nginx রিলোড দিন:
 ```bash
-sudo ln -s /etc/nginx/sites-available/dailycampus /etc/nginx/sites-enabled/
-sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -s /etc/nginx/sites-available/bu.creativenexusit.com /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
 ---
 
-## ৫. ফ্রি SSL সার্টিফিকেট (HTTPS — PWA ও Push Notification-এর জন্য আবশ্যক)
-
+## ৪. SSL (HTTPS) সেটআপ — Certbot
 ```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
+sudo certbot --nginx -d bu.creativenexusit.com
 ```
-- ইমেইল দিন এবং Terms accept করুন।
-- Certbot স্বয়ংক্রিয়ভাবে HTTP → HTTPS রিডাইরেক্ট ও রিনিউয়াল সেট করে দেবে।
-
-অটো-রিনিউ টেস্ট করুন:
-```bash
-sudo certbot renew --dry-run
-```
+- অটো-রিনিউ চেক: `sudo certbot renew --dry-run`
 
 ---
 
-## ৬. ডিপ্লয়মেন্ট চেকলিস্ট ও আপডেট কমান্ড
+## ৫. ভেরিফিকেশন ও কোড আপডেট
+- API Health: `https://bu.creativenexusit.com/api/health`
+- Website: `https://bu.creativenexusit.com/`
+- PM2 লগ দেখা: `pm2 logs bu-dailycampus-api --lines 50`
 
-### স্বাস্থ্য পরীক্ষা (Health Check)
-- API হেলথ: `https://yourdomain.com/api/health`
-- Frontend: `https://yourdomain.com/`
-- PM2 স্ট্যাটাস ও লগ:
-  ```bash
-  pm2 status
-  pm2 logs dailycampus-api --lines 50
-  ```
-
-### ভবিষ্যতে কোড আপডেট করার নিয়ম
+ভবিষ্যতে আপডেট করতে:
 ```bash
-cd /var/www/dailycampus
+cd /var/www/bu.creativenexusit.com
 git pull origin main
-
-# Backend update
-cd backend && npm install && npm run build && pm2 restart dailycampus-api
-
-# Frontend update
+cd backend && npm install && npm run build && pm2 restart bu-dailycampus-api
 cd ../frontend && npm install && npm run build
 ```
